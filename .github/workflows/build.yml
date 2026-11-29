@@ -29,6 +29,18 @@ jobs:
           name: plugins-lock
           path: plugins.lock.json
 
+      - name: Commit first lock file
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          if (git status --porcelain plugins.lock.json) {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add plugins.lock.json
+            git commit -m "Pin OBS + plugin versions in plugins.lock.json"
+            git push
+          }
+
       - name: Install Inno Setup
         shell: pwsh
         run: |
