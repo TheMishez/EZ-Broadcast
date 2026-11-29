@@ -8,7 +8,7 @@
 </head>
 <body class="dock">
   <header class="bar">
-    <div class="brand"><span class="ez-e">E</span><span class="ez-z">Z</span> Chat</div>
+    <div class="brand"><span class="brand-mark"><span class="ez-e">E</span><span class="ez-z">Z</span></span> Chat</div>
     <div class="statuses" id="statuses" aria-label="Connection status"></div>
     <button class="icon-btn" id="settings-btn" title="Settings" aria-label="Settings">⚙</button>
   </header>
@@ -17,39 +17,43 @@
   <button id="jump" class="jump" hidden>New messages ↓</button>
 
   <section id="settings" class="settings" hidden>
-    <h2>Chat sources</h2>
-    <p class="hint">Fill in the platforms you stream to. Leave the rest blank.</p>
+    <div class="card">
+      <h2 class="label">Chat sources</h2>
+      <p class="hint">Fill in the platforms you stream to. Leave the rest blank.</p>
 
-    <label class="row"><span class="pill twitch">T</span>
-      <span class="field"><span>Twitch channel</span>
-        <input name="twitch.channel" placeholder="yourname" autocomplete="off"></span></label>
+      <label class="row"><span class="pill twitch">T</span>
+        <span class="field"><span>Twitch channel</span>
+          <input name="twitch.channel" placeholder="yourname" autocomplete="off"></span></label>
 
-    <label class="row"><span class="pill kick">K</span>
-      <span class="field"><span>Kick channel</span>
-        <input name="kick.channel" placeholder="yourname" autocomplete="off"></span></label>
-
-    <label class="row"><span class="pill youtube">Y</span>
-      <span class="field"><span>YouTube channel</span>
-        <input name="youtube.channel" placeholder="@yourhandle" autocomplete="off"></span></label>
-
-    <label class="row"><span class="pill rumble">R</span>
-      <span class="field"><span>Rumble Live Stream API URL
-        <a href="https://rumble.com/account/livestream-api" target="_blank" rel="noopener">get yours</a></span>
-        <input name="rumble.apiUrl" type="password" placeholder="https://rumble.com/-livestream-api/get-data?key=…" autocomplete="off"></span></label>
-    <p class="hint small">Your Rumble URL contains a private key. It's only stored on this PC.</p>
-
-    <details>
-      <summary>Advanced</summary>
       <label class="row"><span class="pill kick">K</span>
-        <span class="field"><span>Kick chatroom ID (only if Kick won't connect)</span>
-          <input name="kick.chatroomId" inputmode="numeric" placeholder="e.g. 668" autocomplete="off"></span></label>
-    </details>
+        <span class="field"><span>Kick channel</span>
+          <input name="kick.channel" placeholder="yourname" autocomplete="off"></span></label>
 
-    <h2>Overlay</h2>
-    <p class="hint">Add a <b>Browser</b> source in OBS with this URL to show chat on stream:</p>
-    <div class="copy-row">
-      <input id="overlay-url" readonly>
-      <button class="btn" id="copy-overlay">Copy</button>
+      <label class="row"><span class="pill youtube">Y</span>
+        <span class="field"><span>YouTube channel</span>
+          <input name="youtube.channel" placeholder="@yourhandle" autocomplete="off"></span></label>
+
+      <label class="row"><span class="pill rumble">R</span>
+        <span class="field"><span>Rumble Live Stream API URL
+          <a href="https://rumble.com/account/livestream-api" target="_blank" rel="noopener">Get yours</a></span>
+          <input name="rumble.apiUrl" type="password" placeholder="https://rumble.com/-livestream-api/get-data?key=…" autocomplete="off"></span></label>
+      <p class="hint small">Your Rumble URL contains a private key. It's only stored on this PC.</p>
+
+      <details>
+        <summary>Advanced</summary>
+        <label class="row"><span class="pill kick">K</span>
+          <span class="field"><span>Kick chatroom ID (only if Kick won't connect)</span>
+            <input name="kick.chatroomId" inputmode="numeric" placeholder="e.g. 668" autocomplete="off"></span></label>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2 class="label">Overlay</h2>
+      <p class="hint">Add a <b>Browser</b> source in OBS with this URL to show chat on stream.</p>
+      <div class="copy-row">
+        <input id="overlay-url" readonly>
+        <button class="btn" id="copy-overlay">Copy</button>
+      </div>
     </div>
 
     <div class="actions">

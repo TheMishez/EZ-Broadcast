@@ -109,9 +109,10 @@
       if (feed.childElementCount) return;
       const box = el("div", "empty");
       if (anyConfigured) {
-        box.append(el("div", null, "Waiting for chat messages…"));
+        box.append(el("div", "title", "Connected"), el("div", null, "Waiting for chat messages…"));
       } else {
-        box.append(el("div", null, "Add your channels to see Twitch, Kick, YouTube and Rumble chat here."));
+        box.append(el("div", "title", "No chats connected"),
+          el("div", null, "Add your channels to see Twitch, Kick, YouTube and Rumble chat here."));
         const b = el("button", "btn primary", "Set up chat");
         b.onclick = openSettings;
         box.append(b);
@@ -173,15 +174,18 @@
         i.value = v == null || v === 0 ? "" : v;
       });
       settings.hidden = false;
+      settingsBtn.classList.add("active");
       feed.hidden = true;
       jump.hidden = true;
     }
     function closeSettings() {
       settings.hidden = true;
+      settingsBtn.classList.remove("active");
       feed.hidden = false;
       feed.scrollTop = feed.scrollHeight;
     }
-    document.getElementById("settings-btn").onclick = () => (settings.hidden ? openSettings() : closeSettings());
+    const settingsBtn = document.getElementById("settings-btn");
+    settingsBtn.onclick = () => (settings.hidden ? openSettings() : closeSettings());
     document.getElementById("cancel").onclick = closeSettings;
     document.getElementById("copy-overlay").onclick = () => {
       overlayUrl.select();
