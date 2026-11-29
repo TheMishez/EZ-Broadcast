@@ -21,7 +21,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # First build before a lock exists: resolve latest and keep the lock as an artifact
+          # No lock yet: resolve everything. Otherwise use the lock (new plugins get added to it)
           if (Test-Path plugins.lock.json) { ./scripts/fetch.ps1 } else { ./scripts/fetch.ps1 -Update }
 
       - uses: actions/upload-artifact@v4
@@ -29,7 +29,7 @@ jobs:
           name: plugins-lock
           path: plugins.lock.json
 
-      - name: Commit first lock file
+      - name: Commit lock file if new plugins were added
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
@@ -37,7 +37,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add plugins.lock.json
-            git commit -m "Pin OBS + plugin versions in plugins.lock.json"
+            git commit -m "Update plugins.lock.json"
             git push
           }
 

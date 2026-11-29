@@ -5,6 +5,8 @@
 .DESCRIPTION
   Default:  uses plugins.lock.json (exact tags + SHA256). Fails if a download doesn't match the lock.
   -Update:  resolves tags from plugins.json (e.g. 'latest'), downloads, and rewrites plugins.lock.json.
+  A plugin that's in plugins.json but not yet in the lock is resolved and added
+  automatically, without bumping anything else.
 
   Output:
     build/obs/              OBS Studio tree (bin/, core/, data/)
@@ -126,6 +128,7 @@ function Stage-Plugin($dir, $stage) {
 
 New-Item -ItemType Directory -Force $Build | Out-Null
 $newLock = [ordered]@{ obs = $null; plugins = [ordered]@{} }
+$lockChanged = $false
 
 # ---- OBS ----
 Write-Host "OBS Studio"
@@ -150,12 +153,13 @@ $files      = New-Object System.Collections.Generic.List[string]
 foreach ($p in $Manifest.plugins) {
   Write-Host "Plugin: $($p.name)"
   $locked = if ($Lock) { $Lock.plugins.$($p.id) } else { $null }
-  if (-not $Update -and -not $locked) { throw "Plugin '$($p.id)' is not in plugins.lock.json. Run with -Update." }
-  $candidates = if ($Update) { @(Resolve-Release $p.repo $p.tag $p.asset) } else { @($locked) }
+  $resolve = $Update -or -not $locked   # new plugin: resolve just this one
+  if (-not $Update -and -not $locked) { Write-Host "  new plugin, adding to lock"; $lockChanged = $true }
+  $candidates = if ($resolve) { @(Resolve-Release $p.repo $p.tag $p.asset) } else { @($locked) }
   $stage = Join-Path $Build "plugins/$($p.id)"
   $entry = $null; $dl = $null
   foreach ($c in $candidates) {
-    $d = Get-Download $c ($(if ($Update) { $null } else { $locked.sha256 }))
+    $d = Get-Download $c ($(if ($resolve) { $null } else { $locked.sha256 }))
     $tmp = Join-Path $Build "tmp/$($p.id)"
     Expand-Clean $d.file $tmp
     $layout = Stage-Plugin $tmp $stage
@@ -184,7 +188,7 @@ Set-Content -Path (Join-Path $Build 'components.iss') -Value $inc -Encoding UTF8
 $obsVersion = $newLock.obs.tag
 Set-Content -Path (Join-Path $Build 'version.iss') -Encoding UTF8 -Value "#define ObsVersion ""$obsVersion"""
 
-if ($Update) {
+if ($Update -or $lockChanged) {
   $newLock | ConvertTo-Json -Depth 5 | Set-Content $LockPath -Encoding UTF8
   Write-Host "Wrote plugins.lock.json - commit it."
 }

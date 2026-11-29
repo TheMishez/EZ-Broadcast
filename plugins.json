@@ -7,13 +7,22 @@
   },
   "plugins": [
     {
-      "id": "multistream",
-      "name": "Aitum Multistream",
-      "description": "Stream to Twitch, YouTube, Kick and more at once",
-      "repo": "Aitum/obs-aitum-multistream",
+      "id": "multirtmp",
+      "name": "Multiple RTMP Outputs",
+      "description": "Stream to Twitch, YouTube, Kick, Rumble and more at once, all from the Start Streaming button",
+      "repo": "sorayuki/obs-multi-rtmp",
       "tag": "latest",
       "asset": "(?i)windows.*\\.zip$",
       "default": true
+    },
+    {
+      "id": "multistream",
+      "name": "Aitum Multistream",
+      "description": "Alternative multistream plugin; manages Aitum Vertical outputs too",
+      "repo": "Aitum/obs-aitum-multistream",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": false
     },
     {
       "id": "vertical",
