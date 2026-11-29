@@ -38,9 +38,7 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
   padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--bg-inset);
 }
 .brand { font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-.brand-mark { font-weight: 800; font-style: italic; letter-spacing: -.3px; }
-.ez-e { color: var(--ez-grey); }
-.ez-z { color: var(--accent); }
+.brand-mark { height: 15px; width: auto; display: block; }
 .statuses { display: flex; gap: 4px; flex: 1; min-width: 0; justify-content: flex-end; overflow: hidden; }
 .status { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted);
   padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); cursor: default; }
