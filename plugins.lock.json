@@ -1,0 +1,52 @@
+{
+  "obs": {
+    "tag": "33.0.3",
+    "asset": "OBS-Studio-33.0.3-Windows-x64.zip",
+    "url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64.zip",
+    "sha256": "18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107"
+  },
+  "plugins": {
+    "multistream": {
+      "tag": "1.0.10",
+      "asset": "aitum-multistream-windows-programdata.zip",
+      "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.10/aitum-multistream-windows-programdata.zip",
+      "sha256": "079d9e8edccdcb224a7eee7358a156218399671ed7b0c94623678db0b7e976f0"
+    },
+    "vertical": {
+      "tag": "1.6.8",
+      "asset": "vertical-canvas-windows-programdata.zip",
+      "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.8/vertical-canvas-windows-programdata.zip",
+      "sha256": "99d09889e1fd2a2418dfe81140567b73efe8d032561603593de1597f8d7c46f6"
+    },
+    "move": {
+      "tag": "3.2.2",
+      "asset": "move-transition-3.2.2-windows-OBS33.zip",
+      "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.2/move-transition-3.2.2-windows-OBS33.zip",
+      "sha256": "a7b14030bf525024644e0510fb4254db40c46378358adaac3a68cd23d7e99f8e"
+    },
+    "sceneswitcher": {
+      "tag": "1.37.2",
+      "asset": "advanced-scene-switcher-1.37.2-windows-x64-obs32.zip",
+      "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.37.2/advanced-scene-switcher-1.37.2-windows-x64-obs32.zip",
+      "sha256": "04f7637265ef0966025bcd2a97a20f328dafc7773568b05ec74f77b6d86bc692"
+    },
+    "sourcerecord": {
+      "tag": "0.5.0",
+      "asset": "source-record-0.5.0-windows-OBS33.zip",
+      "url": "https://github.com/exeldro/obs-source-record/releases/download/0.5.0/source-record-0.5.0-windows-OBS33.zip",
+      "sha256": "76dace28442d8cbcd41635b2f9833ae26d16ee4886e49875728ae364f8436443"
+    },
+    "audiomonitor": {
+      "tag": "0.10.1",
+      "asset": "audio-monitor-0.10.1-windows-programdata.zip",
+      "url": "https://github.com/exeldro/obs-audio-monitor/releases/download/0.10.1/audio-monitor-0.10.1-windows-programdata.zip",
+      "sha256": "32243f56403b957fcb4cc27497500dbe2f76904ffec8e5dbe028f0d0d3154f4c"
+    },
+    "bgremoval": {
+      "tag": "1.4.1",
+      "asset": "obs-backgroundremoval-1.4.1-windows-x64.zip",
+      "url": "https://github.com/royshil/obs-backgroundremoval/releases/download/1.4.1/obs-backgroundremoval-1.4.1-windows-x64.zip",
+      "sha256": "7f9c0118c348111bf384c71e23fd056fd26e999bce90132d91db3017c6fa1b94"
+    }
+  }
+}
