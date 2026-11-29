@@ -129,6 +129,13 @@ function Stage-Plugin($dir, $stage) {
 New-Item -ItemType Directory -Force $Build | Out-Null
 $newLock = [ordered]@{ obs = $null; plugins = [ordered]@{} }
 $lockChanged = $false
+# Plugins removed from plugins.json get dropped from the lock too
+if ($Lock) {
+  $ids = @($Manifest.plugins | ForEach-Object id)
+  foreach ($k in $Lock.plugins.PSObject.Properties.Name) {
+    if ($ids -notcontains $k) { Write-Host "Removing '$k' from lock (no longer in plugins.json)"; $lockChanged = $true }
+  }
+}
 
 # ---- OBS ----
 Write-Host "OBS Studio"

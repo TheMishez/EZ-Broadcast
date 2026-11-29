@@ -9,8 +9,7 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Plugin | Default | Why |
 |---|---|---|
 | Multiple RTMP Outputs | ✅ | Stream to every platform at once. Each destination can start with OBS's own Start Streaming button |
-| Aitum Multistream | optional | Alternative multistream plugin that also manages Aitum Vertical outputs |
-| Aitum Vertical | ✅ | 9:16 canvas for TikTok / Shorts |
+| Aitum Vertical | ✅ | 9:16 canvas for TikTok / Shorts / Instagram, with its own multi-destination streaming |
 | Move Transition | ✅ | Clean animated transitions |
 | Advanced Scene Switcher | ✅ | Automatic scene changes |
 | Source Record | optional | Record gameplay separately from the full stream |
@@ -22,6 +21,8 @@ Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube and Rumble chat merg
 Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppression), so we don't ship extra plugins for those.
 
 **Multistreaming:** open the *Multiple output* dock, add one target per platform (Twitch, YouTube, Kick, Rumble, Razo, or any RTMP/RTMPS server URL plus stream key), and tick "Sync start" on each. Then OBS's normal Start Streaming button takes you live everywhere. Each destination is a separate upload, so budget roughly bitrate × number of platforms of upload bandwidth.
+
+**Vertical at the same time:** in Aitum Vertical's settings, add a streaming output per vertical platform and turn on auto-start with the main canvas. Start Streaming then takes both orientations live everywhere. (We don't bundle Aitum Multistream: it takes over Aitum Vertical's outputs and isn't needed alongside Multiple RTMP Outputs.)
 
 **Default setup:** 1080p60 canvas, MKV recording with auto-remux to MP4, a 30-second replay buffer, and scenes for Starting Soon / Gameplay / Just Chatting / BRB / Ending.
 

@@ -7,7 +7,6 @@ EZ Broadcast is an installer bundle by EZGGco. It is **based on OBS Studio** and
 - **OBS Studio**, © the OBS Project contributors, licensed under the GNU General Public License v2.0 or later. Source: https://github.com/obsproject/obs-studio
 - Third-party plugins, each under its own license (GPL-2.0-or-later unless stated otherwise in that plugin's repository):
   - Multiple RTMP Outputs — https://github.com/sorayuki/obs-multi-rtmp
-  - Aitum Multistream — https://github.com/Aitum/obs-aitum-multistream
   - Aitum Vertical — https://github.com/Aitum/obs-vertical-canvas
   - Move Transition — https://github.com/exeldro/obs-move-transition
   - Advanced Scene Switcher — https://github.com/WarmUpTill/SceneSwitcher

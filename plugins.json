@@ -16,18 +16,9 @@
       "default": true
     },
     {
-      "id": "multistream",
-      "name": "Aitum Multistream",
-      "description": "Alternative multistream plugin; manages Aitum Vertical outputs too",
-      "repo": "Aitum/obs-aitum-multistream",
-      "tag": "latest",
-      "asset": "(?i)windows.*\\.zip$",
-      "default": false
-    },
-    {
       "id": "vertical",
       "name": "Aitum Vertical",
-      "description": "Second 9:16 canvas for TikTok / Shorts",
+      "description": "9:16 canvas for TikTok / Shorts / Instagram, streams to multiple destinations at once",
       "repo": "Aitum/obs-vertical-canvas",
       "tag": "latest",
       "asset": "(?i)windows.*\\.zip$",
