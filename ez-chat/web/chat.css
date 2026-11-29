@@ -37,10 +37,10 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
   display: flex; align-items: center; gap: 8px;
   padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--bg-inset);
 }
-.brand { font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.brand { flex: none; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
 .brand-mark { height: 15px; width: auto; display: block; }
-.statuses { display: flex; gap: 4px; flex: 1; min-width: 0; justify-content: flex-end; overflow: hidden; }
-.status { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted);
+.statuses { display: flex; gap: 4px; flex: 1; min-width: 0; justify-content: flex-end; }
+.status { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted);
   padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); cursor: default; }
 .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
 .status.live { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-tint); }
@@ -49,7 +49,20 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .status.error .dot { background: #ff5c5c; }
 .status.error { color: #ff9a9a; }
 @keyframes pulse { 50% { opacity: .35; } }
-@media (max-width: 380px) { .status .name { display: none; } .status { padding: 4px; } }
+.status .short { display: none; }
+/* Chips shrink to fit (set from chat.js): full name → letter → dot only */
+.statuses.compact .status .name { display: none; }
+.statuses.compact .status .short { display: inline; font-weight: 700; }
+.statuses.compact .status { padding: 2px 6px; gap: 4px; }
+.statuses.tiny .status .short { display: none; }
+.statuses.tiny .status { padding: 5px; }
+/* Dots only: a platform-colored ring keeps them identifiable (hover for details) */
+.statuses.tiny .status.twitch { border-color: var(--twitch); }
+.statuses.tiny .status.kick { border-color: var(--kick); }
+.statuses.tiny .status.youtube { border-color: var(--youtube); }
+.statuses.tiny .status.rumble { border-color: var(--rumble); }
+.bar.no-title .brand-name { display: none; }
+.bar.wrap .statuses { flex-wrap: wrap; row-gap: 4px; }
 .icon-btn { flex: none; background: var(--btn); border: 1px solid var(--btn-line); color: var(--muted);
   font-size: 14px; width: 28px; height: 28px; border-radius: var(--radius-sm); cursor: pointer; }
 .icon-btn:hover { color: var(--text); border-color: #3a3a3a; }

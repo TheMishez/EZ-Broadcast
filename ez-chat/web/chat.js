@@ -125,12 +125,33 @@
       for (const key of Object.keys(PLATFORMS)) {
         const s = statuses[key];
         if (!s || s.state === "off") continue;
-        const chip = el("span", `status ${s.state}`);
-        chip.append(el("span", "dot"), el("span", "name", PLATFORMS[key].name));
+        const chip = el("span", `status ${s.state} ${key}`);
+        chip.append(el("span", "dot"), el("span", "name", PLATFORMS[key].name), el("span", "short", PLATFORMS[key].letter));
         chip.title = `${PLATFORMS[key].name}: ${s.state}${s.detail ? " — " + s.detail : ""}`;
         statusBar.append(chip);
       }
+      fitStatuses();
     }
+
+    // Shrink the chips until they fit: full names → letters → dots. Never clip.
+    const bar = document.querySelector(".bar");
+    function fitStatuses() {
+      statusBar.classList.remove("compact", "tiny");
+      bar.classList.remove("no-title", "wrap");
+      // Sum the chips directly: right-aligned overflow spills left and isn't counted in scrollWidth.
+      const overflows = () => {
+        const chips = [...statusBar.children];
+        const gap = parseFloat(getComputedStyle(statusBar).columnGap) || 0;
+        const need = chips.reduce((w, c) => w + c.getBoundingClientRect().width, 0) + gap * Math.max(chips.length - 1, 0);
+        return need > statusBar.clientWidth + 0.5;
+      };
+      if (overflows()) statusBar.classList.add("compact");
+      if (overflows()) statusBar.classList.add("tiny");
+      if (overflows()) bar.classList.add("no-title"); // logo only
+      if (overflows()) bar.classList.add("wrap");     // extremely narrow: dots wrap to a second row
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitStatuses).observe(bar);
+    else window.addEventListener("resize", fitStatuses);
 
     connect((ev) => {
       if (ev.type === "status") {
