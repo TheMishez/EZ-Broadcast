@@ -50,7 +50,7 @@ To bump OBS or plugins, run the **Update plugin lock** workflow manually. It ope
 
 ## Adding or removing a plugin
 
-1. Add an entry to `plugins.json`. Only Windows `.zip` releases containing `obs-plugins/64bit/` work. Plugins that ship only as an `.exe` installer don't.
+1. Add an entry to `plugins.json`. It must have a Windows `.zip` release; plugins that ship only as an `.exe` installer don't work. `fetch.ps1` converts every zip layout (OBS 33, ProgramData-style `bin/64bit`, legacy `obs-plugins/64bit`) into OBS 33's portable `plugins\<name>\` layout, so plugins keep loading after OBS 34 drops the legacy folder.
 2. Run `./scripts/fetch.ps1 -Update`, then test and commit the lock.
 3. Add it to `NOTICE.md`. **Only bundle open-source plugins whose license allows redistribution.** Closed plugins like StreamElements' or Streamlabs' can't go in.
 

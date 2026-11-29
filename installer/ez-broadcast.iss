@@ -62,5 +62,4 @@ Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; Descriptio
 
 [InstallDelete]
 ; Remove plugins from a previous install so unticking a component actually removes it
-Type: filesandordirs; Name: "{app}\obs-plugins\64bit\*"
-Type: filesandordirs; Name: "{app}\data\obs-plugins"
+Type: filesandordirs; Name: "{app}\plugins"

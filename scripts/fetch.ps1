@@ -7,8 +7,8 @@
   -Update:  resolves tags from plugins.json (e.g. 'latest'), downloads, and rewrites plugins.lock.json.
 
   Output:
-    build/obs/              OBS Studio tree (bin/, data/, obs-plugins/)
-    build/plugins/<id>/     each plugin as an OBS-root-relative tree (obs-plugins/64bit/*.dll, data/obs-plugins/...)
+    build/obs/              OBS Studio tree (bin/, core/, data/)
+    build/plugins/<id>/     each plugin as an OBS-root-relative tree: plugins/<module>/<module>.dll + plugins/<module>/data/
     build/components.iss    generated Inno Setup [Components] + [Files] include
     build/version.iss       generated version defines
 #>
@@ -65,44 +65,63 @@ function Expand-Clean($zip, $dest) {
   Expand-Archive -Path $zip -DestinationPath $dest -Force
 }
 
-# Plugin zips come in two layouts. Both get normalised to the legacy layout,
-# which every OBS version loads from its install folder:
-#   obs-plugins/64bit/<plugin>.dll  +  data/obs-plugins/<plugin>/...
+# OBS 33+ portable layout (old obs-plugins\64bit is "Legacy" in 33 and stops loading in 34):
+#   <root>\plugins\<module>\<module>.dll   +   <root>\plugins\<module>\data\
 #
-# Legacy:  [folder/]obs-plugins/64bit/*.dll  and  [folder/]data/obs-plugins/<plugin>/
-# New:     [folder/]<plugin>/bin/64bit/*.dll and  [folder/]<plugin>/data/
+# Plugin zips come in three shapes; all get normalised to the layout above:
+#   OBS33:   [folder/]<module>/<module>.dll  and  <module>/data/
+#   Module:  [folder/]<module>/bin/64bit/*.dll and <module>/data/   (pre-33 ProgramData style)
+#   Legacy:  [folder/]obs-plugins/64bit/*.dll and data/obs-plugins/<module>/
+function Copy-Into($src, $dst) {
+  New-Item -ItemType Directory -Force $dst | Out-Null
+  Copy-Item (Join-Path $src '*') -Destination $dst -Recurse -Force
+}
+
 function Stage-Plugin($dir, $stage) {
   if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+  $out = Join-Path $stage 'plugins'
 
+  # OBS33 shape: a DLL sitting in a folder of the same name (not inside bin/64bit)
+  $native = @(Get-ChildItem $dir -Recurse -File -Filter '*.dll' |
+              Where-Object { $_.BaseName -eq $_.Directory.Name -and $_.Directory.Name -ne '64bit' })
+  if ($native.Count -gt 0) {
+    foreach ($d in $native) { Copy-Into $d.Directory.FullName (Join-Path $out $d.Directory.Name) }
+    return 'obs33'
+  }
+
+  # Module shape: <module>/bin/64bit/*.dll
+  $mods = @(Get-ChildItem $dir -Recurse -Directory -Filter '64bit' |
+            Where-Object { $_.Parent.Name -eq 'bin' -and $_.Parent.Parent.Name -ne 'obs-plugins' -and (Get-ChildItem $_.FullName -Filter '*.dll') })
+  if ($mods.Count -gt 0) {
+    foreach ($m in $mods) {
+      $modDir = $m.Parent.Parent
+      $dst = Join-Path $out $modDir.Name
+      Copy-Into $m.FullName $dst
+      $data = Join-Path $modDir.FullName 'data'
+      if (Test-Path $data) { Copy-Into $data (Join-Path $dst 'data') }
+    }
+    return 'module'
+  }
+
+  # Legacy shape: obs-plugins/64bit + data/obs-plugins/<module>
   $legacy = Get-ChildItem $dir -Recurse -Directory -Filter '64bit' |
             Where-Object { $_.Parent.Name -eq 'obs-plugins' } | Select-Object -First 1
   if ($legacy) {
     $root = $legacy.Parent.Parent.FullName
-    New-Item -ItemType Directory -Force $stage | Out-Null
-    foreach ($sub in 'obs-plugins', 'data') {
-      $src = Join-Path $root $sub
-      if (Test-Path $src) { Copy-Item $src -Destination $stage -Recurse -Force }
-    }
+    $dataRoot = Join-Path $root 'data/obs-plugins'
+    $dataNames = if (Test-Path $dataRoot) { @(Get-ChildItem $dataRoot -Directory | ForEach-Object Name) } else { @() }
+    $dlls = @(Get-ChildItem $legacy.FullName -Filter '*.dll')
+    if ($dlls.Count -eq 0) { return $null }
+    # The module DLL is the one with a matching data folder; everything else in 64bit rides along with it
+    $main = ($dlls | Where-Object { $dataNames -contains $_.BaseName } | Select-Object -First 1)
+    if (-not $main) { $main = $dlls[0] }
+    $dst = Join-Path $out $main.BaseName
+    Copy-Into $legacy.FullName $dst
+    $data = Join-Path $dataRoot $main.BaseName
+    if (Test-Path $data) { Copy-Into $data (Join-Path $dst 'data') }
     return 'legacy'
   }
-
-  $mods = @(Get-ChildItem $dir -Recurse -Directory -Filter '64bit' |
-            Where-Object { $_.Parent.Name -eq 'bin' -and (Get-ChildItem $_.FullName -Filter '*.dll') })
-  if ($mods.Count -eq 0) { return $null }
-  foreach ($m in $mods) {
-    $modDir  = $m.Parent.Parent
-    $modName = $modDir.Name
-    $binDst  = Join-Path $stage 'obs-plugins/64bit'
-    New-Item -ItemType Directory -Force $binDst | Out-Null
-    Copy-Item (Join-Path $m.FullName '*') -Destination $binDst -Recurse -Force
-    $data = Join-Path $modDir.FullName 'data'
-    if (Test-Path $data) {
-      $dataDst = Join-Path $stage "data/obs-plugins/$modName"
-      New-Item -ItemType Directory -Force $dataDst | Out-Null
-      Copy-Item (Join-Path $data '*') -Destination $dataDst -Recurse -Force
-    }
-  }
-  return 'module'
+  return $null
 }
 
 New-Item -ItemType Directory -Force $Build | Out-Null
@@ -170,3 +189,9 @@ if ($Update) {
   Write-Host "Wrote plugins.lock.json - commit it."
 }
 Write-Host "Staged OBS $obsVersion + $($Manifest.plugins.Count) plugins in build/"
+foreach ($p in $Manifest.plugins) {
+  $base = Join-Path $Build "plugins/$($p.id)"
+  Get-ChildItem $base -Recurse -File -Filter '*.dll' | ForEach-Object {
+    Write-Host ("  [{0}] {1}" -f $p.id, $_.FullName.Substring($base.Length + 1))
+  }
+}
