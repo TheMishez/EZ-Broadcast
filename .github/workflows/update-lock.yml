@@ -1,0 +1,31 @@
+name: Update plugin lock
+
+# Run manually to pull the newest OBS + plugin releases into plugins.lock.json.
+# Opens a commit on a branch so you can test the build before merging.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve latest releases
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/fetch.ps1 -Update
+
+      - name: Open PR with new lock
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: chore/update-plugin-lock
+          commit-message: "chore: update OBS + plugin versions"
+          title: "Update OBS + plugin versions"
+          body: "Automated bump of plugins.lock.json. Install the build artifact and test before merging."
+          add-paths: plugins.lock.json

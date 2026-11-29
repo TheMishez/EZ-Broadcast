@@ -1,0 +1,21 @@
+# EZ Broadcast — Notice
+
+EZ Broadcast is an installer bundle by EZGGco. It is **based on OBS Studio** and is not affiliated with or endorsed by the OBS Project.
+
+## What's included
+
+- **OBS Studio**, © the OBS Project contributors, licensed under the GNU General Public License v2.0 or later. Source: https://github.com/obsproject/obs-studio
+- Third-party plugins, each under its own license (GPL-2.0-or-later unless stated otherwise in that plugin's repository):
+  - Aitum Multistream — https://github.com/Aitum/obs-aitum-multistream
+  - Aitum Vertical — https://github.com/Aitum/obs-vertical-canvas
+  - Move Transition — https://github.com/exeldro/obs-move-transition
+  - Advanced Scene Switcher — https://github.com/WarmUpTill/SceneSwitcher
+  - Source Record — https://github.com/exeldro/obs-source-record
+  - Audio Monitor — https://github.com/exeldro/obs-audio-monitor
+  - Background Removal — https://github.com/locaal-ai/obs-backgroundremoval
+
+The exact version of every component in a release is listed in `plugins.lock.json` in the EZ Broadcast repository, and the corresponding source code is available at the links above for those versions.
+
+These programs are distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for details: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+The EZ Broadcast name, EZGGco name and EZ logo are trademarks of EZGGco. "OBS" and the OBS logo are trademarks of the OBS Project and are not used in EZ Broadcast's branding.

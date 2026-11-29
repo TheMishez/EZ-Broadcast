@@ -1,0 +1,62 @@
+# EZ Broadcast
+
+Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked set of plugins and a sensible default profile, in one installer. No bloat: users tick only the plugins they want.
+
+> EZ Broadcast is based on OBS Studio and is not affiliated with the OBS Project. We don't use the OBS name or logo in our branding.
+
+## What you get
+
+| Plugin | Default | Why |
+|---|---|---|
+| Aitum Multistream | ✅ | Twitch + YouTube + Kick at the same time |
+| Aitum Vertical | ✅ | 9:16 canvas for TikTok / Shorts |
+| Move Transition | ✅ | Clean animated transitions |
+| Advanced Scene Switcher | ✅ | Automatic scene changes |
+| Source Record | optional | Record gameplay separately from the full stream |
+| Audio Monitor | optional | Per-source audio monitoring |
+| Background Removal | optional | Webcam background removal without a green screen |
+
+Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppression), so we don't ship extra plugins for those.
+
+**Default setup:** 1080p60 canvas, MKV recording with auto-remux to MP4, a 30-second replay buffer, and scenes for Starting Soon / Gameplay / Just Chatting / BRB / Ending.
+
+**Portable install:** EZ Broadcast keeps its settings in its own folder, so it never touches an existing OBS install on the same PC.
+
+## How it works
+
+```
+plugins.json          what we bundle (repo + asset pattern + default on/off)
+plugins.lock.json     exact versions + SHA256 actually shipped (generated, committed)
+scripts/fetch.ps1     downloads OBS + plugins, stages them, generates installer components
+installer/*.iss       Inno Setup installer (component picker = plugin picker)
+config/obs-studio/    default EZ profile, scene collection, UI settings
+branding/             icon
+```
+
+## Building
+
+Windows + PowerShell 7 + [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+
+```powershell
+./scripts/fetch.ps1 -Update        # first time / to bump versions: writes plugins.lock.json
+./scripts/fetch.ps1                # normal build: uses the lock, verifies hashes
+iscc /DAppVersion=0.1.0 installer\ez-broadcast.iss
+# -> dist\EZ-Broadcast-Setup-0.1.0.exe
+```
+
+CI (`.github/workflows/build.yml`) builds the installer on every push. Push a tag like `v0.1.0` to publish a GitHub Release.
+
+To bump OBS or plugins, run the **Update plugin lock** workflow manually. It opens a PR with the new `plugins.lock.json`. Install the build artifact and test it before merging. This needs *Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"* turned on.
+
+## Adding or removing a plugin
+
+1. Add an entry to `plugins.json`. Only Windows `.zip` releases containing `obs-plugins/64bit/` work. Plugins that ship only as an `.exe` installer don't.
+2. Run `./scripts/fetch.ps1 -Update`, then test and commit the lock.
+3. Add it to `NOTICE.md`. **Only bundle open-source plugins whose license allows redistribution.** Closed plugins like StreamElements' or Streamlabs' can't go in.
+
+## Roadmap
+
+- [ ] **EZ Chat:** our own multi-chat dock (Twitch + YouTube + Kick in one panel), shipped as a browser dock. This is the main thing plain OBS doesn't have.
+- [ ] First-launch tips screen
+- [ ] EZ overlay pack (alerts and stinger matching EZGG branding)
+- [ ] Real logo (current icon is a placeholder)

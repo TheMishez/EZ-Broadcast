@@ -1,0 +1,73 @@
+{
+  "$comment": "What EZ Broadcast bundles. 'tag' can be 'latest' or a release tag. Run scripts/fetch.ps1 -Update to resolve and write plugins.lock.json, then commit the lock. 'asset' is a regex matched against release asset names (Windows .zip only).",
+  "obs": {
+    "repo": "obsproject/obs-studio",
+    "tag": "latest",
+    "asset": "^OBS-Studio-.*-Windows(-x64)?\\.zip$"
+  },
+  "plugins": [
+    {
+      "id": "multistream",
+      "name": "Aitum Multistream",
+      "description": "Stream to Twitch, YouTube, Kick and more at once",
+      "repo": "Aitum/obs-aitum-multistream",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": true
+    },
+    {
+      "id": "vertical",
+      "name": "Aitum Vertical",
+      "description": "Second 9:16 canvas for TikTok / Shorts",
+      "repo": "Aitum/obs-vertical-canvas",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": true
+    },
+    {
+      "id": "move",
+      "name": "Move Transition",
+      "description": "Smooth animated transitions between scenes",
+      "repo": "exeldro/obs-move-transition",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": true
+    },
+    {
+      "id": "sceneswitcher",
+      "name": "Advanced Scene Switcher",
+      "description": "Automate scene changes (game focus, timers, hotkeys)",
+      "repo": "WarmUpTill/SceneSwitcher",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": true
+    },
+    {
+      "id": "sourcerecord",
+      "name": "Source Record",
+      "description": "Record individual sources (e.g. gameplay only) on their own",
+      "repo": "exeldro/obs-source-record",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": false
+    },
+    {
+      "id": "audiomonitor",
+      "name": "Audio Monitor",
+      "description": "Monitor individual audio sources on any output device",
+      "repo": "exeldro/obs-audio-monitor",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": false
+    },
+    {
+      "id": "bgremoval",
+      "name": "Background Removal",
+      "description": "AI webcam background removal, no green screen",
+      "repo": "locaal-ai/obs-backgroundremoval",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": false
+    }
+  ]
+}

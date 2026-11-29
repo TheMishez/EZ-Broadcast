@@ -1,0 +1,55 @@
+name: Build installer
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch OBS + plugins (from plugins.lock.json)
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # First build before a lock exists: resolve latest and keep the lock as an artifact
+          if (Test-Path plugins.lock.json) { ./scripts/fetch.ps1 } else { ./scripts/fetch.ps1 -Update }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins-lock
+          path: plugins.lock.json
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0-dev' }
+          iscc /DAppVersion=$v installer\ez-broadcast.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EZ-Broadcast-Setup
+          path: dist/*.exe
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
+          generate_release_notes: true

@@ -1,0 +1,26 @@
+{
+  "name": "EZ Broadcast",
+  "current_scene": "Gameplay",
+  "current_program_scene": "Gameplay",
+  "current_transition": "Fade",
+  "transition_duration": 300,
+  "scene_order": [
+    { "name": "Starting Soon" },
+    { "name": "Gameplay" },
+    { "name": "Just Chatting" },
+    { "name": "BRB" },
+    { "name": "Ending" }
+  ],
+  "sources": [
+    { "id": "scene", "versioned_id": "scene", "name": "Starting Soon", "settings": { "items": [], "id_counter": 0 } },
+    { "id": "scene", "versioned_id": "scene", "name": "Gameplay",      "settings": { "items": [], "id_counter": 0 } },
+    { "id": "scene", "versioned_id": "scene", "name": "Just Chatting", "settings": { "items": [], "id_counter": 0 } },
+    { "id": "scene", "versioned_id": "scene", "name": "BRB",           "settings": { "items": [], "id_counter": 0 } },
+    { "id": "scene", "versioned_id": "scene", "name": "Ending",        "settings": { "items": [], "id_counter": 0 } }
+  ],
+  "groups": [],
+  "transitions": [],
+  "quick_transitions": [],
+  "saved_projectors": [],
+  "modules": {}
+}
