@@ -6,6 +6,12 @@
     "sha256": "18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107"
   },
   "plugins": {
+    "multirtmp": {
+      "tag": "0.7.4.5",
+      "asset": "obs-multi-rtmp-0.7.4.5-windows-x64.zip",
+      "url": "https://github.com/sorayuki/obs-multi-rtmp/releases/download/0.7.4.5/obs-multi-rtmp-0.7.4.5-windows-x64.zip",
+      "sha256": "5ddff9bedf9cf09534db6157a5c01f5eb0115ada042ad0c3fefb7ddc1e9af801"
+    },
     "multistream": {
       "tag": "1.0.10",
       "asset": "aitum-multistream-windows-programdata.zip",
