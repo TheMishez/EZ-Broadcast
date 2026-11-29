@@ -59,4 +59,9 @@ To bump OBS or plugins, run the **Update plugin lock** workflow manually. It ope
 - [ ] **EZ Chat:** our own multi-chat dock (Twitch + YouTube + Kick in one panel), shipped as a browser dock. This is the main thing plain OBS doesn't have.
 - [ ] First-launch tips screen
 - [ ] EZ overlay pack (alerts and stinger matching EZGG branding)
-- [ ] Real logo (current icon is a placeholder)
+- [x] EZ Live logo + icon (`branding/`, regenerate with `python branding/tools/make_logo.py branding/ezgg-logo-source.png branding`)
+- [ ] EZ Live tray / window icon (needs a custom OBS build, see below)
+
+## Branding limits of the bundle approach
+
+The installer, Start menu / desktop shortcuts and uninstaller use the EZ Live icon. The **window and system-tray icon while it's running is still OBS's**, because those icons are compiled into `obs64.exe`. Changing them means building OBS from source with our icon swapped in. That's a small patch rather than a real fork, and the best time to do it is when we decide to ship EZ Chat built in.
