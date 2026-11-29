@@ -1,0 +1,49 @@
+package connectors
+
+// Demo connector: fake chat from every platform, for trying the dock/overlay
+// without going live. Run: ez-chat.exe --demo
+
+import (
+	"context"
+	"fmt"
+	"math/rand"
+	"time"
+
+	"github.com/TheMishez/EZ-Broadcast/ez-chat/chat"
+)
+
+type Demo struct{ Name string }
+
+func (d *Demo) Platform() string { return d.Name }
+
+var demoLines = []struct {
+	user, color string
+	badges      []string
+	parts       []chat.Part
+	kind, amt   string
+}{
+	{"Albright55", "#1E90FF", []string{"broadcaster"}, chat.TextParts("we are so back"), "chat", ""},
+	{"aimgod_99", "#FF4500", []string{"sub"}, []chat.Part{{Type: "text", Text: "that flick was insane "}, {Type: "emote", Text: "Kappa", URL: "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0"}}, "chat", ""},
+	{"modsquad", "#00FF7F", []string{"mod"}, chat.TextParts("reminder: be nice in chat"), "chat", ""},
+	{"lurker42", "", nil, chat.TextParts("first time catching a stream, hi!"), "chat", ""},
+	{"rantking", "", nil, chat.TextParts("keep the CS2 grind going"), "donation", "$5.00"},
+	{"newsub", "#DAA520", []string{"sub"}, chat.TextParts("subscribed for 3 months!"), "sub", ""},
+	{"ezgg_fan", "#8A2BE2", []string{"vip"}, chat.TextParts("EZ pads on sale yet?"), "chat", ""},
+}
+
+func (d *Demo) Run(ctx context.Context, out chat.Sink) error {
+	out.Status("live", "demo")
+	r := rand.New(rand.NewSource(time.Now().UnixNano() + int64(len(d.Name))))
+	n := 0
+	for {
+		if !sleepCtx(ctx, time.Duration(1200+r.Intn(2500))*time.Millisecond) {
+			return nil
+		}
+		l := demoLines[r.Intn(len(demoLines))]
+		n++
+		out.Emit(chat.Message{
+			ID: fmt.Sprintf("demo-%s-%d", d.Name, n), Kind: l.kind, Channel: "demo",
+			User: l.user, Color: l.color, Badges: l.badges, Parts: l.parts, Amount: l.amt,
+		})
+	}
+}

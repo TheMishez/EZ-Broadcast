@@ -41,6 +41,19 @@ jobs:
             git push
           }
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ez-chat/go.mod
+
+      - name: Test + build EZ Chat
+        shell: pwsh
+        working-directory: ez-chat
+        run: |
+          go vet ./...
+          go test ./...
+          $env:GOOS = 'windows'; $env:GOARCH = 'amd64'
+          go build -trimpath -ldflags "-H windowsgui -s -w" -o ../build/ez-chat/ez-chat.exe .
+
       - name: Install Inno Setup
         shell: pwsh
         run: |

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EZ Chat Overlay</title>
+<link rel="stylesheet" href="chat.css">
+</head>
+<!--
+  Options (add to the URL):
+    ?fade=30            hide messages after N seconds (0 = never)
+    &platforms=twitch,kick   only show these platforms
+    &size=20            font size in px
+-->
+<body class="overlay">
+  <main id="feed" class="feed"></main>
+  <script src="chat.js"></script>
+  <script>EZChat.overlay();</script>
+</body>
+</html>

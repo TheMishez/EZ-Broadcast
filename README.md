@@ -16,6 +16,8 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Audio Monitor | optional | Per-source audio monitoring |
 | Background Removal | optional | Webcam background removal without a green screen |
 
+Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube and Rumble chat merged into one dock inside OBS, and a transparent on-stream overlay. See [`ez-chat/`](ez-chat/README.md).
+
 Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppression), so we don't ship extra plugins for those.
 
 **Default setup:** 1080p60 canvas, MKV recording with auto-remux to MP4, a 30-second replay buffer, and scenes for Starting Soon / Gameplay / Just Chatting / BRB / Ending.
@@ -30,7 +32,8 @@ plugins.lock.json     exact versions + SHA256 actually shipped (generated, commi
 scripts/fetch.ps1     downloads OBS + plugins, stages them, generates installer components
 installer/*.iss       Inno Setup installer (component picker = plugin picker)
 config/obs-studio/    default EZ profile, scene collection, UI settings
-branding/             icon
+branding/             logo + icon (and the script that generates them)
+ez-chat/              EZ Chat helper app (Go, no dependencies)
 ```
 
 ## Building
@@ -40,6 +43,7 @@ Windows + PowerShell 7 + [Inno Setup 6](https://jrsoftware.org/isinfo.php):
 ```powershell
 ./scripts/fetch.ps1 -Update        # first time / to bump versions: writes plugins.lock.json
 ./scripts/fetch.ps1                # normal build: uses the lock, verifies hashes
+cd ez-chat; $env:GOOS='windows'; go build -ldflags "-H windowsgui -s -w" -o ../build/ez-chat/ez-chat.exe .; cd ..
 iscc /DAppVersion=0.1.0 installer\ez-broadcast.iss
 # -> dist\EZ-Broadcast-Setup-0.1.0.exe
 ```
@@ -56,7 +60,9 @@ To bump OBS or plugins, run the **Update plugin lock** workflow manually. It ope
 
 ## Roadmap
 
-- [ ] **EZ Chat:** our own multi-chat dock (Twitch + YouTube + Kick in one panel), shipped as a browser dock. This is the main thing plain OBS doesn't have.
+- [x] **EZ Chat:** Twitch + Kick + YouTube + Rumble in one dock + overlay
+- [ ] EZ Chat: Razo connector (waiting on chat access from Razo)
+- [ ] EZ Chat: send messages / mod actions (currently read-only)
 - [ ] First-launch tips screen
 - [ ] EZ overlay pack (alerts and stinger matching EZGG branding)
 - [x] EZ Live logo + icon (`branding/`, regenerate with `python branding/tools/make_logo.py branding/ezgg-logo-source.png branding`)

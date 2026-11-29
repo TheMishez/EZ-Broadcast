@@ -1,0 +1,237 @@
+/* EZ Chat front end — shared by the dock (index.html) and overlay (overlay.html). */
+(function () {
+  "use strict";
+
+  const PLATFORMS = {
+    twitch: { letter: "T", name: "Twitch" },
+    kick: { letter: "K", name: "Kick" },
+    youtube: { letter: "Y", name: "YouTube" },
+    rumble: { letter: "R", name: "Rumble" },
+  };
+  const MAX_MESSAGES = 300;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // Twitch's default colors are often unreadable on dark backgrounds; lighten dark ones.
+  function readableColor(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return null;
+    const n = parseInt(hex.slice(1), 16);
+    const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (lum >= 90) return hex;
+    const k = 90 / Math.max(lum, 1);
+    const f = (c) => Math.min(255, Math.round(c * k + 40));
+    return `rgb(${f(r)},${f(g)},${f(b)})`;
+  }
+
+  function nameColor(m) {
+    const c = readableColor(m.color);
+    if (c) return c;
+    // Stable fallback color per username
+    let h = 0;
+    for (const ch of m.user || "") h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return `hsl(${Math.abs(h) % 360} 70% 68%)`;
+  }
+
+  // Emote URLs are only accepted from the platforms' own CDNs.
+  const EMOTE_HOSTS = ["static-cdn.jtvnw.net", "files.kick.com", "yt3.ggpht.com", "yt4.ggpht.com",
+    "www.youtube.com", "fonts.gstatic.com"];
+  function safeEmote(url) {
+    try {
+      const u = new URL(url);
+      return u.protocol === "https:" && EMOTE_HOSTS.some((h) => u.hostname === h || u.hostname.endsWith("." + h));
+    } catch { return false; }
+  }
+
+  function renderMessage(m) {
+    const row = el("div", `msg ${m.kind || "chat"} p-${m.platform}`);
+    row.dataset.platform = m.platform;
+    const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
+    const pill = el("span", `pill ${m.platform}`, p.letter);
+    pill.title = `${p.name}${m.channel ? " · " + m.channel : ""}`;
+    row.append(pill);
+
+    for (const b of m.badges || []) {
+      const label = { broadcaster: "host", verified: "✓" }[b] || b;
+      row.append(el("span", `badge ${b}`, label));
+    }
+    if (m.amount) row.append(el("span", "amount", m.amount));
+
+    const user = el("span", "user", m.user || "");
+    user.style.color = nameColor(m);
+    row.append(user, document.createTextNode(m.kind === "chat" || m.kind === "donation" ? ": " : " "));
+
+    for (const part of m.parts || []) {
+      if (part.type === "emote" && part.url && safeEmote(part.url)) {
+        const img = el("img", "emote");
+        img.src = part.url;
+        img.alt = part.text || "";
+        img.title = part.text || "";
+        img.loading = "lazy";
+        row.append(img);
+      } else {
+        row.append(document.createTextNode(part.text || ""));
+      }
+    }
+    return row;
+  }
+
+  function connect(onEvent) {
+    const es = new EventSource("/events");
+    es.onmessage = (e) => {
+      try { onEvent(JSON.parse(e.data)); } catch (_) { /* ignore bad event */ }
+    };
+    return es;
+  }
+
+  // ------------------------------------------------------------------ dock
+  function dock() {
+    const feed = document.getElementById("feed");
+    const jump = document.getElementById("jump");
+    const statusBar = document.getElementById("statuses");
+    const settings = document.getElementById("settings");
+    const seen = new Set();
+    const statuses = {};
+    let anyConfigured = false;
+
+    // Decide "stick to bottom" at the moment a message arrives, not from scroll
+    // events (those fire late while a burst of history is being appended).
+    function atBottom() { return feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40; }
+    feed.addEventListener("scroll", () => { if (atBottom()) jump.hidden = true; });
+    jump.onclick = () => { feed.scrollTop = feed.scrollHeight; jump.hidden = true; };
+
+    function showEmpty() {
+      if (feed.childElementCount) return;
+      const box = el("div", "empty");
+      if (anyConfigured) {
+        box.append(el("div", null, "Waiting for chat messages…"));
+      } else {
+        box.append(el("div", null, "Add your channels to see Twitch, Kick, YouTube and Rumble chat here."));
+        const b = el("button", "btn primary", "Set up chat");
+        b.onclick = openSettings;
+        box.append(b);
+      }
+      feed.append(box);
+    }
+
+    function renderStatuses() {
+      statusBar.textContent = "";
+      for (const key of Object.keys(PLATFORMS)) {
+        const s = statuses[key];
+        if (!s || s.state === "off") continue;
+        const chip = el("span", `status ${s.state}`);
+        chip.append(el("span", "dot"), el("span", "name", PLATFORMS[key].name));
+        chip.title = `${PLATFORMS[key].name}: ${s.state}${s.detail ? " — " + s.detail : ""}`;
+        statusBar.append(chip);
+      }
+    }
+
+    connect((ev) => {
+      if (ev.type === "status") {
+        statuses[ev.status.platform] = ev.status;
+        anyConfigured = Object.values(statuses).some((s) => s.state !== "off");
+        renderStatuses();
+        if (!feed.querySelector(".msg")) { feed.textContent = ""; showEmpty(); }
+        return;
+      }
+      if (ev.type !== "message") return;
+      const m = ev.message;
+      const key = `${m.platform}:${m.id}`;
+      if (m.id && seen.has(key)) return; // history replay after reconnect
+      if (m.id) seen.add(key);
+      const empty = feed.querySelector(".empty");
+      if (empty) empty.remove();
+      const stick = atBottom();
+      feed.append(renderMessage(m));
+      while (feed.childElementCount > MAX_MESSAGES) feed.firstElementChild.remove();
+      if (stick) feed.scrollTop = feed.scrollHeight;
+      else jump.hidden = false;
+    });
+
+    // ---- settings ----
+    const inputs = settings.querySelectorAll("input[name]");
+    const overlayUrl = document.getElementById("overlay-url");
+    overlayUrl.value = `${location.origin}/overlay?fade=30`;
+
+    function get(obj, path) { return path.split(".").reduce((o, k) => (o ? o[k] : undefined), obj); }
+    function set(obj, path, v) {
+      const ks = path.split(".");
+      let o = obj;
+      ks.slice(0, -1).forEach((k) => { o = o[k] = o[k] || {}; });
+      o[ks[ks.length - 1]] = v;
+    }
+
+    async function openSettings() {
+      const cfg = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
+      inputs.forEach((i) => {
+        const v = get(cfg, i.name);
+        i.value = v == null || v === 0 ? "" : v;
+      });
+      settings.hidden = false;
+      feed.hidden = true;
+      jump.hidden = true;
+    }
+    function closeSettings() {
+      settings.hidden = true;
+      feed.hidden = false;
+      feed.scrollTop = feed.scrollHeight;
+    }
+    document.getElementById("settings-btn").onclick = () => (settings.hidden ? openSettings() : closeSettings());
+    document.getElementById("cancel").onclick = closeSettings;
+    document.getElementById("copy-overlay").onclick = () => {
+      overlayUrl.select();
+      navigator.clipboard?.writeText(overlayUrl.value).catch(() => document.execCommand("copy"));
+    };
+    document.getElementById("save").onclick = async () => {
+      const cfg = {};
+      inputs.forEach((i) => {
+        const v = i.value.trim();
+        set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
+      });
+      const res = await fetch("/api/config", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
+      });
+      if (res.ok) closeSettings();
+      else alert("Couldn't save settings.");
+    };
+
+    setTimeout(showEmpty, 400);
+  }
+
+  // ------------------------------------------------------------------ overlay
+  function overlay() {
+    const q = new URLSearchParams(location.search);
+    const fade = parseFloat(q.get("fade") ?? "30");
+    const only = (q.get("platforms") || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const size = parseInt(q.get("size") || "", 10);
+    if (size > 0) document.documentElement.style.setProperty("--size", size + "px");
+    const feed = document.getElementById("feed");
+    const seen = new Set();
+    const startedAt = Date.now();
+
+    connect((ev) => {
+      if (ev.type !== "message") return;
+      const m = ev.message;
+      if (only.length && !only.includes(m.platform)) return;
+      // Skip replayed history on (re)load so old chat doesn't flash on stream.
+      if (Date.now() - startedAt < 1500 && new Date(m.time).getTime() < startedAt - 5000) return;
+      const key = `${m.platform}:${m.id}`;
+      if (m.id && seen.has(key)) return;
+      if (m.id) seen.add(key);
+      const row = renderMessage(m);
+      feed.append(row);
+      while (feed.childElementCount > 40) feed.firstElementChild.remove();
+      if (fade > 0) {
+        setTimeout(() => row.classList.add("gone"), fade * 1000);
+        setTimeout(() => row.remove(), fade * 1000 + 800);
+      }
+    });
+  }
+
+  window.EZChat = { dock, overlay };
+})();

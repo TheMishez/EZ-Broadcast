@@ -1,0 +1,176 @@
+// EZ Chat — multi-platform chat for EZ Broadcast.
+//
+// Runs a tiny local web server (127.0.0.1 only) that serves the chat dock and
+// overlay, and runs one connector per platform. When started with --launch-obs
+// it also starts OBS and exits when OBS closes, so streamers just open
+// "EZ Broadcast" and everything comes up together.
+package main
+
+import (
+	"context"
+	"embed"
+	"errors"
+	"flag"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/TheMishez/EZ-Broadcast/ez-chat/chat"
+	"github.com/TheMishez/EZ-Broadcast/ez-chat/connectors"
+)
+
+//go:embed web
+var webFS embed.FS
+
+const defaultPort = 17770
+
+// Config is stored as ez-chat.json next to the executable.
+type Config struct {
+	Port   int `json:"port"`
+	Twitch struct {
+		Channel string `json:"channel"`
+	} `json:"twitch"`
+	Kick struct {
+		Channel    string `json:"channel"`
+		ChatroomID int64  `json:"chatroomId,omitempty"`
+		PusherKey  string `json:"pusherKey,omitempty"`
+	} `json:"kick"`
+	YouTube struct {
+		Channel string `json:"channel"`
+	} `json:"youtube"`
+	Rumble struct {
+		APIURL string `json:"apiUrl"`
+	} `json:"rumble"`
+}
+
+func (c *Config) connectors() []chat.Connector {
+	var list []chat.Connector
+	if c.Twitch.Channel != "" {
+		list = append(list, &connectors.Twitch{Channel: c.Twitch.Channel})
+	}
+	if c.Kick.Channel != "" || c.Kick.ChatroomID != 0 {
+		list = append(list, &connectors.Kick{Channel: c.Kick.Channel, ChatroomID: c.Kick.ChatroomID, PusherKey: c.Kick.PusherKey})
+	}
+	if c.YouTube.Channel != "" {
+		list = append(list, &connectors.YouTube{Channel: c.YouTube.Channel})
+	}
+	if c.Rumble.APIURL != "" {
+		list = append(list, &connectors.Rumble{APIURL: c.Rumble.APIURL})
+	}
+	return list
+}
+
+// App owns the running connectors and restarts them when settings change.
+type App struct {
+	hub     *chat.Hub
+	cfgPath string
+
+	mu     sync.Mutex
+	cfg    Config
+	cancel context.CancelFunc
+}
+
+func (a *App) apply(cfg Config) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.cancel != nil {
+		a.cancel()
+	}
+	a.cfg = cfg
+	ctx, cancel := context.WithCancel(context.Background())
+	a.cancel = cancel
+	active := map[string]bool{}
+	for _, c := range cfg.connectors() {
+		active[c.Platform()] = true
+		go chat.Supervise(ctx, a.hub, c)
+	}
+	for _, p := range []string{"twitch", "kick", "youtube", "rumble"} {
+		if !active[p] {
+			a.hub.SetStatus(chat.Status{Platform: p, State: "off"})
+		}
+	}
+}
+
+func (a *App) config() Config {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.cfg
+}
+
+func main() {
+	launchOBS := flag.Bool("launch-obs", false, "start OBS too, and exit when it closes")
+	obsPath := flag.String("obs", "", "path to obs64.exe (default: ..\\bin\\64bit\\obs64.exe)")
+	demo := flag.Bool("demo", false, "show fake chat from every platform (for testing the dock/overlay)")
+	flag.Parse()
+
+	exe, _ := os.Executable()
+	dir := filepath.Dir(exe)
+	if f, err := os.OpenFile(filepath.Join(dir, "ez-chat.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644); err == nil {
+		log.SetOutput(f)
+	}
+
+	cfgPath := filepath.Join(dir, "ez-chat.json")
+	cfg, err := loadConfig(cfgPath)
+	if err != nil {
+		log.Printf("config: %v (using defaults)", err)
+	}
+	if cfg.Port == 0 {
+		cfg.Port = defaultPort
+	}
+
+	// One server per machine: if the port is taken, another EZ Chat is already
+	// running and serving the dock, so only launch OBS.
+	ln, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(cfg.Port))
+	if err != nil {
+		log.Printf("listen: %v — assuming EZ Chat is already running", err)
+		if *launchOBS {
+			runOBS(dir, *obsPath)
+		}
+		return
+	}
+
+	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
+	if *demo {
+		for _, p := range []string{"twitch", "kick", "youtube", "rumble"} {
+			go chat.Supervise(context.Background(), app.hub, &connectors.Demo{Name: p})
+		}
+	} else {
+		app.apply(cfg)
+	}
+
+	web, _ := fs.Sub(webFS, "web")
+	srv := &http.Server{Handler: newServer(app, web, cfg.Port), ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+	log.Printf("EZ Chat on http://127.0.0.1:%d", cfg.Port)
+
+	if *launchOBS {
+		runOBS(dir, *obsPath)
+		return // OBS closed: shut down with it
+	}
+	select {}
+}
+
+func runOBS(dir, path string) {
+	if path == "" {
+		path = filepath.Join(dir, "..", "bin", "64bit", "obs64.exe")
+	}
+	cmd := exec.Command(path)
+	cmd.Dir = filepath.Dir(path) // OBS must run from bin\64bit
+	if err := cmd.Run(); err != nil {
+		log.Printf("obs: %v", err)
+		return
+	}
+	time.Sleep(3 * time.Second) // give a self-restarting OBS time to come back
+	waitForOBSGone()
+}
