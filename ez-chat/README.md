@@ -2,6 +2,33 @@
 
 Twitch, Kick, YouTube and Rumble chat in one place, for EZ Broadcast.
 
+## Setting up EZ Chat
+
+1. **Install EZ Broadcast** with **EZ Chat** ticked (it is by default).
+2. **Open EZ Broadcast from its shortcut** (Start menu or desktop). The shortcut starts EZ Chat and then OBS. If you open `obs64.exe` directly, the chat panel stays blank.
+3. **Show the panel:** in OBS, open the **Docks** menu and tick **EZ Chat**. Drag it wherever you like.
+   - Not listed? Go to **Docks → Custom Browser Docks**, add one named `EZ Chat` with URL `http://127.0.0.1:17770/`, and click Apply.
+4. **Add your channels:** click **⚙** in the panel and fill in the platforms you stream to (leave the rest blank):
+   - **Twitch:** your channel name
+   - **Kick:** your channel name (from your Kick URL)
+   - **YouTube:** your `@handle`
+   - **Rumble:** your private API link from [rumble.com/account/livestream-api](https://rumble.com/account/livestream-api). Create a key there and copy the whole URL.
+5. **Click Save.** A status chip appears per platform: **yellow** = connected, **pulsing** = connecting or waiting for you to go live, **red** = problem (hover it for details).
+6. **Optional, chat on stream:** in ⚙, copy the overlay URL, then in OBS add a **Browser** source with that URL (e.g. 400 × 600).
+
+The **?** button in the panel shows this guide inside OBS too.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Panel is blank / "can't connect" | Close OBS and reopen it from the EZ Broadcast shortcut. |
+| YouTube says "waiting" | Normal. It connects once your stream is live. |
+| Kick won't connect | ⚙ → Advanced → enter your Kick chatroom ID. |
+| Rumble is a few seconds behind | Normal. Rumble's API is checked every 3 seconds. |
+
+## How it works
+
 - **Dock:** shows up inside OBS as the "EZ Chat" panel. Click ⚙ to add your channels.
 - **Overlay:** add an OBS **Browser** source with `http://127.0.0.1:17770/overlay?fade=30`
   - `fade=N` hides messages after N seconds (`0` = never)

@@ -112,10 +112,24 @@
         box.append(el("div", "title", "Connected"), el("div", null, "Waiting for chat messages…"));
       } else {
         box.append(el("div", "title", "No chats connected"),
-          el("div", null, "Add your channels to see Twitch, Kick, YouTube and Rumble chat here."));
+          el("div", null, "Get Twitch, Kick, YouTube and Rumble chat here in 3 steps:"));
+        const steps = el("ol", "steps");
+        [
+          ["Click ", "Set up chat", " below (or the ⚙ button)."],
+          ["Type the channel name for each platform you stream to. Leave the others blank."],
+          ["Click ", "Save", ". Each platform's dot turns yellow once its chat is connected."],
+        ].forEach((parts) => {
+          const li = el("li");
+          parts.forEach((t, i) => li.append(i % 2 ? el("b", null, t) : document.createTextNode(t)));
+          steps.append(li);
+        });
+        const actions = el("div", "empty-actions");
         const b = el("button", "btn primary", "Set up chat");
         b.onclick = openSettings;
-        box.append(b);
+        const h = el("button", "btn", "Full guide");
+        h.onclick = () => showView("help");
+        actions.append(b, h);
+        box.append(steps, actions);
       }
       feed.append(box);
     }
@@ -188,25 +202,37 @@
       o[ks[ks.length - 1]] = v;
     }
 
+    // ---- views: chat feed / settings / help ----
+    const help = document.getElementById("help");
+    const settingsBtn = document.getElementById("settings-btn");
+    const helpBtn = document.getElementById("help-btn");
+    let view = "feed";
+
+    function showView(name) {
+      view = name;
+      feed.hidden = name !== "feed";
+      settings.hidden = name !== "settings";
+      help.hidden = name !== "help";
+      settingsBtn.classList.toggle("active", name === "settings");
+      helpBtn.classList.toggle("active", name === "help");
+      jump.hidden = true;
+      if (name === "feed") feed.scrollTop = feed.scrollHeight;
+      else (name === "help" ? help : settings).scrollTop = 0;
+    }
+
     async function openSettings() {
       const cfg = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
       inputs.forEach((i) => {
         const v = get(cfg, i.name);
         i.value = v == null || v === 0 ? "" : v;
       });
-      settings.hidden = false;
-      settingsBtn.classList.add("active");
-      feed.hidden = true;
-      jump.hidden = true;
+      showView("settings");
     }
-    function closeSettings() {
-      settings.hidden = true;
-      settingsBtn.classList.remove("active");
-      feed.hidden = false;
-      feed.scrollTop = feed.scrollHeight;
-    }
-    const settingsBtn = document.getElementById("settings-btn");
-    settingsBtn.onclick = () => (settings.hidden ? openSettings() : closeSettings());
+    function closeSettings() { showView("feed"); }
+    settingsBtn.onclick = () => (view === "settings" ? closeSettings() : openSettings());
+    helpBtn.onclick = () => showView(view === "help" ? "feed" : "help");
+    help.querySelectorAll("[data-open-settings]").forEach((b) => (b.onclick = openSettings));
+    help.querySelectorAll("[data-close-help]").forEach((b) => (b.onclick = () => showView("feed")));
     document.getElementById("cancel").onclick = closeSettings;
     document.getElementById("copy-overlay").onclick = () => {
       overlayUrl.select();
