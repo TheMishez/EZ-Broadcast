@@ -26,6 +26,8 @@ Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppressio
 
 **Default setup:** 1080p60 canvas, MKV recording with auto-remux to MP4, a 30-second replay buffer, and scenes for Starting Soon / Gameplay / Just Chatting / BRB / Ending.
 
+**EZ theme:** OBS itself is recolored in EZGGco black, grey and yellow, matching EZ Reticle and EZ Chat (`config/obs-studio/themes/EZ.ovt`). It's a variant of OBS's built-in Yami theme, so it only changes colors and survives OBS updates. Users can switch back under *Settings → Appearance*.
+
 **Portable install:** EZ Broadcast keeps its settings in its own folder, so it never touches an existing OBS install on the same PC.
 
 ## How it works

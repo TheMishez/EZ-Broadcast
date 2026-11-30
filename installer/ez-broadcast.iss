@@ -47,7 +47,9 @@ Source: "{#BuildDir}\obs\*"; DestDir: "{app}"; Components: core; Flags: recurses
 ; Portable mode: keeps EZ Broadcast's settings in {app}\config, separate from any regular OBS install
 Source: "..\config\portable_mode.txt"; DestDir: "{app}"; Components: core; Flags: ignoreversion
 ; Default EZ config — only written on first install so updates never wipe a user's setup
-Source: "..\config\obs-studio\*"; DestDir: "{app}\config\obs-studio"; Components: core; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall
+Source: "..\config\obs-studio\*"; DestDir: "{app}\config\obs-studio"; Excludes: "themes\*"; Components: core; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall
+; EZ theme: always updated, so theme fixes reach existing installs
+Source: "..\config\obs-studio\themes\*"; DestDir: "{app}\config\obs-studio\themes"; Components: core; Flags: ignoreversion
 Source: "..\branding\ez-broadcast.ico"; DestDir: "{app}"; Components: core; Flags: ignoreversion
 ; EZ Chat helper (serves the chat dock/overlay on 127.0.0.1 and launches OBS)
 Source: "{#BuildDir}\ez-chat\ez-chat.exe"; DestDir: "{app}\ez-chat"; Components: ezchat; Flags: ignoreversion
@@ -61,6 +63,8 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\bin\64bit\obs64.exe"; Workin
 Name: "{autodesktop}\{#AppName}";  Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; IconFilename: "{app}\ez-broadcast.ico"; Components: not ezchat; Tasks: desktopicon
 
 [INI]
+; Use the EZ theme unless the user already picked a theme
+Filename: "{app}\config\obs-studio\user.ini"; Section: "Appearance"; Key: "Theme"; String: "com.ezggco.Yami.EZ"; Components: core; Flags: createkeyifdoesntexist
 ; Register the EZ Chat dock in OBS (only if the user has no custom browser docks yet)
 Filename: "{app}\config\obs-studio\user.ini"; Section: "BasicWindow"; Key: "ExtraBrowserDocks"; String: "[{{""title"":""EZ Chat"",""url"":""http://127.0.0.1:17770/"",""uuid"":""cb5777ee-a1a3-44c0-b0fd-fe7c57e236aa""}]"; Components: ezchat; Flags: createkeyifdoesntexist
 

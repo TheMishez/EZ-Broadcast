@@ -1,0 +1,97 @@
+/* ------------------------------------------------------------------------- *
+ * EZ: EZGGco's black / grey / yellow look for EZ Broadcast.
+ *
+ * A Variant Theme on top of OBS's built-in Yami, so it keeps working across
+ * OBS updates: it only overrides colors, never widget layout.
+ * Colors match EZ Reticle and EZ Chat.
+ * Theme system docs: https://github.com/obsproject/obs-studio/wiki/OBS-Studio-Theme-System
+ * ------------------------------------------------------------------------- */
+
+@OBSThemeMeta {
+    name: 'EZ';
+    id: 'com.ezggco.Yami.EZ';
+    extends: 'com.obsproject.Yami';
+    author: 'EZGGco';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    /* Neutral greys (no blue tint), lightest → darkest */
+    --grey1: #5a5a5a;
+    --grey2: #474747;
+    --grey3: #3a3a3a;
+    --grey4: #2b2b2b;
+    --grey5: #212121;
+    --grey6: #141414;
+    --grey7: #0e0e0e;
+    --grey8: #0a0a0a;
+
+    /* Yami uses blue directly for sliders, progress bars and mixer headers:
+       remap the whole blue scale to EZ yellow → amber. */
+    --blue1: #f2d06b;
+    --blue2: #fbc50d;
+    --blue3: #d9a800;
+    --blue4: #9c7a08;
+    --blue5: #3a300c;
+    --blue6: #2c250c;
+
+    /* Accent. Selected items keep white text, so the fills are deep amber
+       and bright EZ yellow is used for outlines, focus and highlights. */
+    --primary: #5c4a0e;
+    --primary_light: #7a6213;
+    --primary_lighter: #fbc50d;
+    --primary_dark: #3a300c;
+    --primary_darker: #2c250c;
+
+    --text: #f4f4f4;
+    --text_light: #ffffff;
+    --text_muted: #a8a8a8;
+
+    /* Surfaces */
+    --bg_window: var(--grey7);
+    --bg_base: var(--grey6);
+    --bg_preview: var(--grey8);
+    --border_color: #282828;
+
+    /* Inputs & lists */
+    --input_bg: #1a1a1a;
+    --input_bg_hover: #212121;
+    --input_bg_focus: #0e0e0e;
+    --input_border: #303030;
+    --input_border_hover: #4a4a4a;
+    --input_border_focus: var(--primary_lighter);
+    --list_item_bg_selected: var(--primary);
+    --list_item_bg_hover: #262626;
+
+    /* Buttons */
+    --button_bg: #212121;
+    --button_bg_hover: #2b2b2b;
+    --button_bg_down: #0e0e0e;
+    --button_bg_disabled: #141414;
+    --button_border: #2b2b2b;
+    --button_border_hover: #4a4a4a;
+    --button_border_focus: var(--primary_lighter);
+
+    /* Tabs */
+    --tab_bg: #141414;
+    --tab_bg_hover: #2b2b2b;
+    --tab_bg_down: var(--primary_dark);
+    --tab_bg_disabled: #141414;
+    --tab_border: #282828;
+    --tab_border_hover: #4a4a4a;
+    --tab_border_focus: var(--primary_lighter);
+    --tab_border_selected: var(--primary_lighter);
+
+    /* Scrollbars */
+    --scrollbar_handle: #2b2b2b;
+    --scrollbar_bg: #0e0e0e;
+    --scrollbar_hover: #3a3a3a;
+    --scrollbar_down: #474747;
+    --scrollbar_border: #141414;
+
+    --highlight_color: var(--primary_lighter);
+    --separator_hover: var(--primary_lighter);
+
+    --palette_link: var(--primary_lighter);
+    --palette_linkVisited: var(--primary_lighter);
+}
