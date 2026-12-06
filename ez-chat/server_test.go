@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -296,11 +297,59 @@ func TestAlertMediaPerEvent(t *testing.T) {
 	if rec := do("GET", "/alert-media/raid", nil); rec.Code != 404 {
 		t.Fatalf("after remove: %d", rec.Code)
 	}
-	if d := (AlertStyle{}).withDefaults(); d.Layout != "above" || *d.MediaSize != 200 || !*d.Box {
+	if d := (AlertStyle{}).withDefaults(); d.Layout != "above" || *d.MediaSize != 200 || !*d.Box || !*d.Animate {
 		t.Fatalf("media defaults: %+v", d)
 	}
 	off, tiny := false, 5
-	if v := (AlertStyle{Layout: "over", Box: &off, MediaSize: &tiny}).withDefaults(); v.Layout != "over" || *v.Box || *v.MediaSize != 200 {
+	if v := (AlertStyle{Layout: "over", Box: &off, Animate: &off, MediaSize: &tiny}).withDefaults(); v.Layout != "over" || *v.Box || *v.Animate || *v.MediaSize != 200 {
 		t.Fatalf("media settings: %+v", v)
+	}
+}
+
+func TestAlertPack(t *testing.T) {
+	web, _ := fs.Sub(webFS, "web")
+	install := t.TempDir()
+	app := &App{hub: chat.NewHub(), cfgPath: filepath.Join(install, "ez-chat", "ez-chat.json")}
+	app.cfg.Port = 17770
+	h := newServer(app, web, 17770)
+	do := func(method, path string, body []byte) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewReader(body))
+		req.Host = "127.0.0.1:17770"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := do("POST", "/api/alert-pack", nil); rec.Code != 404 {
+		t.Fatalf("no pack installed: %d", rec.Code)
+	}
+	if body := do("GET", "/api/alert-style", nil).Body.String(); strings.Contains(body, `"pack":true`) {
+		t.Fatalf("pack shouldn't be offered: %s", body)
+	}
+	webm := append([]byte{0x1A, 0x45, 0xDF, 0xA3}, make([]byte, 32)...)
+	pack := filepath.Join(install, "overlays", "alerts")
+	if err := os.MkdirAll(pack, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, ev := range alertEvents {
+		if err := os.WriteFile(filepath.Join(pack, "alert-"+ev+".webm"), webm, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 32)...)
+	do("POST", "/api/alert-media/sub", png) // replaced by the pack
+	do("POST", "/api/alert-media/all", png) // kept
+	if body := do("GET", "/api/alert-style", nil).Body.String(); !strings.Contains(body, `"pack":true`) {
+		t.Fatalf("pack should be offered: %s", body)
+	}
+	if rec := do("POST", "/api/alert-pack", nil); rec.Code != 204 {
+		t.Fatalf("use pack: %d %s", rec.Code, rec.Body)
+	}
+	for _, ev := range alertEvents {
+		if ct := do("GET", "/alert-media/"+ev, nil).Header().Get("Content-Type"); ct != "video/webm" {
+			t.Fatalf("%s after the pack: %q", ev, ct)
+		}
+	}
+	if ct := do("GET", "/alert-media/all", nil).Header().Get("Content-Type"); ct != "image/png" {
+		t.Fatalf("the every-alert image should stay: %q", ct)
 	}
 }

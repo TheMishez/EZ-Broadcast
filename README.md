@@ -26,6 +26,14 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 
 Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (subs, bits, Super Chats, rants, TikTok gifts, raids) with your own image or GIF per event, text layout, colors, sizes and sounds. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
 
+Plus the **EZ overlay pack** (ticked by default), in EZGGco black, grey and yellow:
+- **EZ Stinger:** a 1080p60 transparent wipe with the EZGG logo and a whoosh.
+- **EZ Shatter:** a black EZGG panel rises up, cracks from the middle and shatters like glass into the next scene, with a glass-break sound.
+- The installer adds both to the EZGG Live scene collection as *EZ Stinger* and *EZ Shatter* transitions, and makes EZ Stinger the current one (if you were still on the default Fade).
+- **Animated alerts:** one for subs, gifted subs, donations and raids. On a fresh install EZ Chat's alerts start with them; **Use the EZ overlay pack** in EZ Chat's settings brings them back any time.
+
+The files go in the `overlays` folder of the install. They're made by `branding/tools/overlays/make_overlays.js` (see [Overlay pack](#overlay-pack)).
+
 Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppression), so we don't ship extra plugins for those.
 
 **Multistreaming:** open the *Multiple output* dock, add one target per platform (Twitch, YouTube, Kick, Rumble, Razo, or any RTMP/RTMPS server URL plus stream key), and tick "Sync start" on each. Then OBS's normal Start Streaming button takes you live everywhere. Each destination is a separate upload, so budget roughly bitrate × number of platforms of upload bandwidth.
@@ -50,9 +58,20 @@ scripts/brand.ps1     builds the brand plugin, puts the EZ icon + name on obs64.
 installer/*.iss       Inno Setup installer (component picker = plugin picker)
 config/obs-studio/    default EZ profile, scene collection, UI settings
 branding/             logo + icons (and the script that generates them)
+overlays/             EZ overlay pack: stinger + animated alerts (generated, committed)
 ezgg-live-brand/      brand plugin (C++/Qt): EZ icon on every window + tray, EZGG Live title
 ez-chat/              EZ Chat helper app (Go, no dependencies)
 ```
+
+## Overlay pack
+
+The stingers and alert animations are HTML pages (`branding/tools/overlays/stinger.html`, `shatter.html`, `alert.html`) drawn frame by frame in headless Chromium and encoded to WebM (VP9 with alpha) by ffmpeg. To change them, edit the pages and run:
+
+```
+node branding/tools/overlays/make_overlays.js
+```
+
+It needs Node with Playwright (Chromium), ffmpeg with libvpx-vp9 and libopus, and the Inter font. It rewrites the files in `overlays/`; commit them.
 
 ## Building
 

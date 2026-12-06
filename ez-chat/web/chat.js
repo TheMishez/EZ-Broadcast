@@ -236,6 +236,7 @@
       fillSounds(cfg.alerts, st.soundFiles);
       showImage(st.backgroundFile);
       showMedia(st.mediaFiles);
+      document.getElementById("alert-pack-row").hidden = !st.pack;
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
@@ -266,6 +267,7 @@
     let mediaFiles = {};
     const layoutSel = document.getElementById("alert-layout");
     const boxOn = document.getElementById("alert-box");
+    const animOn = document.getElementById("alert-anim");
     const mediaSizeVal = document.getElementById("alert-media-size-val");
     const preview = document.getElementById("alert-preview");
     const sample = { platform: "twitch", user: "aimgod_99", color: "#ff4500", amount: "$5.00",
@@ -275,7 +277,7 @@
         text: field("text").value, name: nameOwn.checked ? "" : field("name").value,
         opacity: parseInt(field("opacity").value, 10), size: parseInt(field("size").value, 10),
         logo: parseInt(field("logo").value, 10), width: parseInt(field("width").value, 10),
-        imageFit: imgFit.value, backgroundFile: bgFile, layout: layoutSel.value, box: boxOn.checked,
+        imageFit: imgFit.value, backgroundFile: bgFile, layout: layoutSel.value, box: boxOn.checked, animate: animOn.checked,
         mediaSize: parseInt(field("mediaSize").value, 10), mediaFiles };
     }
     function updatePreview() {
@@ -298,6 +300,7 @@
       imgFit.value = st.imageFit;
       layoutSel.value = st.layout;
       boxOn.checked = st.box;
+      animOn.checked = st.animate;
       nameOwn.checked = !st.name;
       field("name").value = st.name || "#ffffff";
       updatePreview();
@@ -320,6 +323,18 @@
       }
       updatePreview();
     }
+    const packBtn = document.getElementById("alert-pack");
+    packBtn.onclick = async () => {
+      const status = document.getElementById("alert-pack-status");
+      const res = await fetch("/api/alert-pack", { method: "POST" }).catch(() => null);
+      if (!res || !res.ok) {
+        status.textContent = res ? (await res.text()).trim() : "Couldn't load the pack";
+        return;
+      }
+      const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+      showMedia(st.mediaFiles);
+      status.textContent = "EZ overlay pack loaded ✓";
+    };
     for (const row of mediaRows) {
       const ev = row.dataset.event;
       const picker = row.querySelector("input[type=file]");
@@ -438,6 +453,7 @@
       set(cfg, "alerts.imageFit", imgFit.value);
       set(cfg, "alerts.layout", layoutSel.value);
       set(cfg, "alerts.box", boxOn.checked);
+      set(cfg, "alerts.animate", animOn.checked);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
@@ -485,7 +501,7 @@
   // ------------------------------------------------------------------ alert style
   const ALERT_DEFAULTS = { accent: "#fbc50d", background: "#0e0e0e", opacity: 92, name: "", amount: "#fbc50d", text: "#f4f4f4",
     size: 26, logo: 100, width: 0, imageFit: "cover", backgroundFile: 0,
-    layout: "above", mediaSize: 200, box: true, mediaFiles: {} };
+    layout: "above", mediaSize: 200, box: true, animate: true, mediaFiles: {} };
   const ALERT_RANGES = { opacity: [0, 100], size: [12, 120], logo: [0, 250], width: [0, 3840], mediaSize: [40, 1080] };
   const LAYOUTS = ["above", "beside", "below", "over"];
   const FITS = { cover: "cover", contain: "contain", stretch: "100% 100%" };
@@ -505,6 +521,7 @@
     if (FITS[st?.imageFit]) out.imageFit = st.imageFit;
     if (LAYOUTS.includes(st?.layout)) out.layout = st.layout;
     if (st?.box === false) out.box = false;
+    if (st?.animate === false) out.animate = false;
     if (st?.mediaFiles && typeof st.mediaFiles === "object") out.mediaFiles = st.mediaFiles;
     if (Number(st?.backgroundFile) > 0) out.backgroundFile = Number(st.backgroundFile);
     return out;
@@ -521,6 +538,7 @@
     target.style.setProperty("--alert-media", s.mediaSize * scale + "px");
     target.style.setProperty("--alert-accent", s.accent);
     target.style.setProperty("--alert-glow", rgba(s.accent, 0.15));
+    target.style.setProperty("--alert-glow2", rgba(s.accent, 0.35));
     target.style.setProperty("--alert-bg", rgba(s.background, s.opacity / 100));
     target.style.setProperty("--alert-amount", s.amount);
     target.style.setProperty("--alert-text", s.text);
@@ -541,6 +559,7 @@
     let cls = `alert p-${m.platform}`;
     if (st.logo === 0) cls += " no-logo";
     if (!st.box) cls += " no-box";
+    if (st.animate) cls += " anim";
     if (media) cls += ` has-media layout-${st.layout}`;
     const box = el("div", cls);
     const nameOverride = st.name;

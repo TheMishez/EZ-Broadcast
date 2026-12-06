@@ -125,5 +125,6 @@ func (a *App) alertStyleReply() AlertStyle {
 		st.BackgroundFile = mod
 	}
 	st.MediaFiles = a.mediaFiles()
+	st.Pack = len(a.packFiles()) > 0
 	return st
 }

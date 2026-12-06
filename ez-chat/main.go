@@ -81,6 +81,7 @@ type AlertStyle struct {
 	Layout    string `json:"layout"`
 	MediaSize *int   `json:"mediaSize"` // tallest the image gets, in px
 	Box       *bool  `json:"box"`       // show the card (background, border, glow); default true
+	Animate   *bool  `json:"animate"`   // subtle glow, shine and pop while it's up; default true
 	// Sound per alert type (see alertEvents): "chime", "custom" (an uploaded
 	// file in sounds/) or "none". Missing = chime.
 	Sounds map[string]string `json:"sounds,omitempty"`
@@ -91,6 +92,8 @@ type AlertStyle struct {
 	BackgroundFile int64 `json:"backgroundFile,omitempty"`
 	// Only in replies: which alert types have their own image/GIF/video ("all" = any type).
 	MediaFiles map[string]MediaFile `json:"mediaFiles,omitempty"`
+	// Only in replies: whether the EZ overlay pack is installed.
+	Pack bool `json:"pack,omitempty"`
 }
 
 // The alert types that can each have their own sound.
@@ -137,6 +140,8 @@ func (a AlertStyle) withDefaults() AlertStyle {
 	}
 	box := a.Box == nil || *a.Box
 	out.Box = &box
+	anim := a.Animate == nil || *a.Animate
+	out.Animate = &anim
 	switch a.ImageFit {
 	case "contain", "stretch":
 		out.ImageFit = a.ImageFit
