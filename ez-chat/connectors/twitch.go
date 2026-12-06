@@ -199,8 +199,10 @@ func twitchMessage(ev ircEvent, channel string) (chat.Message, bool) {
 			}
 		case "submysterygift", "anonsubmysterygift":
 			m.Alert = "gift" // "X is gifting 10 subs": one alert for the lot
+			m.Count, _ = strconv.Atoi(ev.tags["msg-param-mass-gift-count"])
 		case "subgift", "anonsubgift":
 			m.Alert = "gift"
+			m.Count = 1
 			if ev.tags["msg-param-community-gift-id"] != "" {
 				m.Alert = "none" // one recipient of a mystery gift already alerted above
 			}

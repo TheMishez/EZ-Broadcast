@@ -25,3 +25,10 @@ func waitForOBSGone() {
 		time.Sleep(5 * time.Second)
 	}
 }
+
+// openBrowser opens a web page in the user's default browser.
+func openBrowser(url string) error {
+	cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+	return cmd.Start()
+}

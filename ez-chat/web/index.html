@@ -13,6 +13,7 @@
     <button class="icon-btn" id="help-btn" title="How to set up EZ Chat" aria-label="Help">?</button>
     <button class="icon-btn" id="settings-btn" title="Settings" aria-label="Settings">⚙</button>
   </header>
+  <button class="update-bar" id="update-bar" hidden title="Opens the new installer in your browser"></button>
 
   <main id="feed" class="feed" aria-live="polite"></main>
   <button id="jump" class="jump" hidden>New messages ↓</button>
@@ -67,6 +68,36 @@
       <div class="copy-row">
         <input id="overlay-url" readonly>
         <button class="btn" id="copy-overlay">Copy</button>
+      </div>
+      <p class="hint">Show one message on stream: add a Browser source with this URL (e.g. 900 × 300), then <b>click a message</b> in the chat. Click it again to hide it.</p>
+      <div class="copy-row">
+        <input id="highlight-url" readonly>
+        <button class="btn" id="copy-highlight">Copy</button>
+      </div>
+    </div>
+
+    <div class="card" id="goals">
+      <h2 class="label">Goals</h2>
+      <p class="hint">Goal bars that count every platform at once. Add a <b>Browser</b> source with a URL below (e.g. 800 × 120). They use your alert colors.</p>
+      <div class="goal-set" data-goal="subs">
+        <div class="sub-label">Sub goal <span class="hint small">new subs, members &amp; gifted subs</span></div>
+        <div class="goal-grid">
+          <label class="field"><span>Title</span><input name="goals.subs.title" placeholder="Sub goal" autocomplete="off"></label>
+          <label class="field"><span>Target</span><input name="goals.subs.target" inputmode="decimal" placeholder="10" autocomplete="off"></label>
+          <label class="field"><span>Now</span><input data-current inputmode="decimal" autocomplete="off"></label>
+          <span class="goal-btns"><button class="btn" data-set>Set</button><button class="btn" data-reset>Reset</button></span>
+        </div>
+        <div class="copy-row"><input data-url readonly><button class="btn" data-copy>Copy</button></div>
+      </div>
+      <div class="goal-set" data-goal="donations">
+        <div class="sub-label">Donation goal <span class="hint small">tips, bits (1 bit = 1¢), Super Chats, rants</span></div>
+        <div class="goal-grid">
+          <label class="field"><span>Title</span><input name="goals.donations.title" placeholder="Donation goal" autocomplete="off"></label>
+          <label class="field"><span>Target</span><input name="goals.donations.target" inputmode="decimal" placeholder="100" autocomplete="off"></label>
+          <label class="field"><span>Now</span><input data-current inputmode="decimal" autocomplete="off"></label>
+          <span class="goal-btns"><button class="btn" data-set>Set</button><button class="btn" data-reset>Reset</button></span>
+        </div>
+        <div class="copy-row"><input data-url readonly><button class="btn" data-copy>Copy</button></div>
       </div>
     </div>
 

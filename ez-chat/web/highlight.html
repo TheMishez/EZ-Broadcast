@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EZ Chat Highlight</title>
+<link rel="stylesheet" href="chat.css">
+</head>
+<!--
+  The chat message you click in the EZ Chat dock, shown on stream in your alert
+  colors. Click it again (or another message) in the dock to hide or swap it.
+  Options (add to the URL):
+    ?hide=20       hide it after N seconds (default: stays until you click it again)
+-->
+<body class="alerts highlight">
+  <main id="stage" class="stage"></main>
+  <script src="chat.js"></script>
+  <script>EZChat.highlight();</script>
+</body>
+</html>

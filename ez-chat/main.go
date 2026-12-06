@@ -59,6 +59,10 @@ type Config struct {
 		APIKey  string `json:"apiKey"` // Euler Stream key: TikTok chat needs signing
 	} `json:"tiktok"`
 	Alerts AlertStyle `json:"alerts"`
+	Goals  struct {
+		Subs      GoalConfig `json:"subs"`
+		Donations GoalConfig `json:"donations"`
+	} `json:"goals"`
 }
 
 // AlertStyle is how the alert box looks. Empty fields mean the EZ defaults.
@@ -190,6 +194,10 @@ func (c *Config) connectors() []chat.Connector {
 type App struct {
 	hub     *chat.Hub
 	cfgPath string
+	updates updater
+
+	goalMu   sync.Mutex
+	progress map[string]float64 // goal type -> amount so far (saved in goals.json)
 
 	mu     sync.Mutex
 	cfg    Config
@@ -200,6 +208,7 @@ type App struct {
 // save that only changes the alert look doesn't drop every connection.
 func sameSources(a, b Config) bool {
 	a.Alerts, b.Alerts = AlertStyle{}, AlertStyle{}
+	a.Goals = b.Goals // goals don't change which chats to connect to
 	a.Port, b.Port = 0, 0
 	return reflect.DeepEqual(a, b)
 }
@@ -268,6 +277,8 @@ func main() {
 	}
 
 	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
+	app.loadGoals()
+	app.hub.OnPublish = app.countGoal
 	if *demo {
 		for _, p := range platforms {
 			go chat.Supervise(context.Background(), app.hub, &connectors.Demo{Name: p})
@@ -275,6 +286,8 @@ func main() {
 	} else {
 		app.apply(cfg)
 	}
+
+	go app.updates.loop(context.Background())
 
 	web, _ := fs.Sub(webFS, "web")
 	srv := &http.Server{Handler: newServer(app, web, cfg.Port), ReadHeaderTimeout: 10 * time.Second}

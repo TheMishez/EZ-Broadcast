@@ -169,7 +169,22 @@
     if (window.ResizeObserver) new ResizeObserver(fitStatuses).observe(bar);
     else window.addEventListener("resize", fitStatuses);
 
+    // ---- click a message to show it on stream (the Highlight browser source) ----
+    let highlighted = null;
+    const sameMsg = (a, b) => a && b && a.platform === b.platform && (a.id ? a.id === b.id : a.time === b.time && a.user === b.user);
+    function markHighlighted() {
+      for (const row of feed.querySelectorAll(".msg")) row.classList.toggle("highlighted", !!highlighted && sameMsg(highlighted, row.msg));
+    }
+    feed.addEventListener("click", (e) => {
+      const row = e.target.closest(".msg");
+      if (!row || !row.msg || String(window.getSelection())) return; // selecting text isn't a click
+      const off = highlighted && sameMsg(highlighted, row.msg);
+      fetch("/api/highlight", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(off ? {} : { message: row.msg }) }).catch(() => {});
+    });
+
     connect((ev) => {
+      if (ev.type === "highlight") { highlighted = ev.message || null; markHighlighted(); return; }
       if (ev.type === "status") {
         statuses[ev.status.platform] = ev.status;
         anyConfigured = Object.values(statuses).some((s) => s.state !== "off");
@@ -185,11 +200,33 @@
       const empty = feed.querySelector(".empty");
       if (empty) empty.remove();
       const stick = atBottom();
-      feed.append(renderMessage(m));
+      const row = renderMessage(m);
+      row.msg = m;
+      row.title = "Click to show this message on stream";
+      if (highlighted && sameMsg(highlighted, m)) row.classList.add("highlighted");
+      feed.append(row);
       while (feed.childElementCount > MAX_MESSAGES) feed.firstElementChild.remove();
       if (stick) feed.scrollTop = feed.scrollHeight;
       else jump.hidden = false;
     });
+
+    // ---- update notice ----
+    const updateBar = document.getElementById("update-bar");
+    function checkVersion() {
+      fetch("/api/version", { cache: "no-store" }).then((r) => r.json()).then((v) => {
+        updateBar.hidden = !v.latest;
+        if (!v.latest) return;
+        updateBar.replaceChildren(el("b", "", `EZGG Live ${v.latest} is out.`),
+          document.createTextNode(` You have ${v.version}. Click to download it, then run the installer.`));
+      }).catch(() => {});
+    }
+    updateBar.onclick = () => {
+      fetch("/api/update/open", { method: "POST" }).then((r) => {
+        if (r.ok) updateBar.textContent = "Opening the download in your browser… Close EZGG Live before installing.";
+      });
+    };
+    checkVersion();
+    setInterval(checkVersion, 30 * 60 * 1000);
 
     // ---- settings ----
     const inputs = settings.querySelectorAll("input[name]");
@@ -197,6 +234,8 @@
     overlayUrl.value = `${location.origin}/overlay?fade=30`;
     const alertsUrl = document.getElementById("alerts-url");
     alertsUrl.value = `${location.origin}/alerts`;
+    const highlightUrl = document.getElementById("highlight-url");
+    highlightUrl.value = `${location.origin}/highlight`;
 
     function get(obj, path) { return path.split(".").reduce((o, k) => (o ? o[k] : undefined), obj); }
     function set(obj, path, v) {
@@ -237,6 +276,7 @@
       showImage(st.backgroundFile);
       showMedia(st.mediaFiles);
       document.getElementById("alert-pack-row").hidden = !st.pack;
+      loadGoals();
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
@@ -249,10 +289,45 @@
       overlayUrl.select();
       navigator.clipboard?.writeText(overlayUrl.value).catch(() => document.execCommand("copy"));
     };
+    document.getElementById("copy-highlight").onclick = () => {
+      highlightUrl.select();
+      navigator.clipboard?.writeText(highlightUrl.value).catch(() => document.execCommand("copy"));
+    };
     document.getElementById("copy-alerts").onclick = () => {
       alertsUrl.select();
       navigator.clipboard?.writeText(alertsUrl.value).catch(() => document.execCommand("copy"));
     };
+    // ---- goals: progress is set right away; titles/targets save with Save ----
+    const goalSets = [...document.querySelectorAll("#goals .goal-set")];
+    async function loadGoals() {
+      const all = await fetch("/api/goals", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+      for (const set of goalSets) {
+        const g = all[set.dataset.goal];
+        if (g) set.querySelector("[data-current]").value = g.current;
+      }
+    }
+    for (const set of goalSets) {
+      const type = set.dataset.goal;
+      const url = set.querySelector("[data-url]");
+      const cur = set.querySelector("[data-current]");
+      url.value = `${location.origin}/goal?type=${type}`;
+      set.querySelector("[data-copy]").onclick = () => {
+        url.select();
+        navigator.clipboard?.writeText(url.value).catch(() => document.execCommand("copy"));
+      };
+      const put = async (v, btn) => {
+        const ok = v >= 0 && await fetch(`/api/goals/${type}`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ current: v }),
+        }).then((r) => r.ok).catch(() => false);
+        const was = btn.textContent;
+        btn.textContent = ok ? "✓" : "Failed";
+        setTimeout(() => (btn.textContent = was), 1500);
+        if (ok) cur.value = v;
+      };
+      set.querySelector("[data-set]").onclick = (e) => put(parseFloat(cur.value.replace(",", ".")) || 0, e.target);
+      set.querySelector("[data-reset]").onclick = (e) => put(0, e.target);
+    }
+
     // ---- alert colors: form <-> live preview ----
     const styleBox = document.getElementById("alert-style");
     const field = (k) => document.querySelector(`[name="alerts.${k}"]`);
@@ -446,6 +521,7 @@
       inputs.forEach((i) => {
         const v = i.value.trim();
         if (/^alerts\.(opacity|size|logo|width|mediaSize)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
+        else if (/^goals\.\w+\.target$/.test(i.name)) set(cfg, i.name, Math.max(0, parseFloat(v.replace(",", ".")) || 0));
         else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
         else set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
       });
@@ -693,5 +769,99 @@
     es.addEventListener("open", () => { live = false; });
   }
 
-  window.EZChat = { dock, overlay, alerts };
+  // ------------------------------------------------------------------ highlight
+  // The chat message picked in the dock, shown on stream in the alert style.
+  function highlight() {
+    const q = new URLSearchParams(location.search);
+    const hideAfter = Math.max(0, parseFloat(q.get("hide") ?? "0") || 0);
+    const stage = document.getElementById("stage");
+    let style = alertStyle(null);
+    let current = null, timer = 0;
+    function loadStyle() {
+      fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+        .then((st) => { style = applyAlertStyle(document.documentElement, { ...st, mediaFiles: {} }); })
+        .catch(() => {});
+    }
+    loadStyle();
+    function hide() {
+      const box = current;
+      current = null;
+      if (!box) return;
+      box.classList.remove("in");
+      box.classList.add("out");
+      setTimeout(() => box.remove(), 600);
+    }
+    function show(m) {
+      clearTimeout(timer);
+      hide();
+      if (!m) return;
+      const box = alertCard(m, style, "none");
+      box.classList.add("chat-highlight");
+      stage.append(box);
+      requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("in")));
+      current = box;
+      if (hideAfter > 0) timer = setTimeout(hide, hideAfter * 1000);
+    }
+    connect((ev) => {
+      if (ev.type === "settings") loadStyle();
+      if (ev.type === "highlight") show(ev.message);
+    });
+  }
+
+  // ------------------------------------------------------------------ goal
+  // A sub or donation goal bar, counted from every platform, in the alert colors.
+  function goal() {
+    const q = new URLSearchParams(location.search);
+    const type = q.get("type") === "donations" ? "donations" : "subs";
+    const stage = document.getElementById("stage");
+    const bar = el("div", "goal-bar anim");
+    const head = el("div", "goal-head");
+    const title = el("span", "goal-title");
+    const count = el("span", "goal-count");
+    head.append(title, count);
+    const track = el("div", "goal-track");
+    const fill = el("div", "goal-fill");
+    track.append(fill);
+    bar.append(head, track);
+    stage.append(bar);
+    const fmt = (v) => type === "donations"
+      ? "$" + (Number.isInteger(v) ? v : v.toFixed(2))
+      : String(Math.round(v));
+    let done = null;
+    function load() {
+      fetch("/api/goals", { cache: "no-store" }).then((r) => r.json()).then((all) => {
+        const g = all[type];
+        if (!g) return;
+        title.textContent = g.title;
+        count.textContent = `${fmt(g.current)} / ${fmt(g.target)}`;
+        const pct = Math.min(100, (g.current / g.target) * 100 || 0);
+        fill.style.width = pct + "%";
+        const reached = g.current >= g.target;
+        // Celebrate once when the goal is reached (not when the page loads already full).
+        if (reached && done === false) {
+          bar.classList.remove("reached");
+          void bar.offsetWidth;
+          bar.classList.add("reached");
+        }
+        bar.classList.toggle("full", reached);
+        done = reached;
+      }).catch(() => {});
+    }
+    function loadStyle() {
+      fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+        .then((st) => {
+          const s = applyAlertStyle(document.documentElement, st);
+          bar.classList.toggle("anim", s.animate);
+        })
+        .catch(() => {});
+    }
+    loadStyle();
+    load();
+    connect((ev) => {
+      if (ev.type === "settings") { loadStyle(); load(); }
+      if (ev.type === "goals") load();
+    });
+  }
+
+  window.EZChat = { dock, overlay, alerts, highlight, goal };
 })();

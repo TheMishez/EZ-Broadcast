@@ -30,7 +30,9 @@ type Message struct {
 	// Alert says which alert (and sound) this event gets: "sub", "gift",
 	// "donation" or "raid"; "none" for a line that shouldn't pop up. Connectors
 	// set "gift", "raid" and "none"; the rest follows from Kind when published.
-	Alert string    `json:"alert,omitempty"`
+	Alert string `json:"alert,omitempty"`
+	// Count is how many subs a gift event is worth ("gifted 10 subs" = 10), for goals.
+	Count int       `json:"count,omitempty"`
 	Time  time.Time `json:"time"`
 }
 
@@ -82,16 +84,22 @@ type Connector interface {
 const historySize = 200
 
 type Event struct {
-	Type    string   `json:"type"` // "message" | "status" | "clear" | "live" | "test-alert" | "settings"
+	// "message" | "status" | "clear" | "live" | "test-alert" | "settings" |
+	// "highlight" (Message = the chat message shown on stream, nil = none)
+	Type    string   `json:"type"`
 	Message *Message `json:"message,omitempty"`
 	Status  *Status  `json:"status,omitempty"`
 }
 
 type Hub struct {
-	mu       sync.Mutex
-	history  []Message
-	statuses map[string]Status
-	subs     map[chan Event]struct{}
+	// OnPublish, if set, sees every published message (after it's stored).
+	OnPublish func(Message)
+
+	mu        sync.Mutex
+	history   []Message
+	highlight *Message // the chat message picked to show on stream
+	statuses  map[string]Status
+	subs      map[chan Event]struct{}
 }
 
 func NewHub() *Hub {
@@ -110,6 +118,9 @@ func (h *Hub) Publish(m Message) {
 	}
 	h.broadcastLocked(Event{Type: "message", Message: &m})
 	h.mu.Unlock()
+	if h.OnPublish != nil {
+		h.OnPublish(m)
+	}
 }
 
 func (h *Hub) SetStatus(s Status) {
@@ -136,7 +147,15 @@ func (h *Hub) broadcastLocked(e Event) {
 	}
 }
 
-// Subscribe returns a snapshot (statuses + history) and a live channel.
+// SetHighlight shows a chat message on stream (nil hides it).
+func (h *Hub) SetHighlight(m *Message) {
+	h.mu.Lock()
+	h.highlight = m
+	h.broadcastLocked(Event{Type: "highlight", Message: m})
+	h.mu.Unlock()
+}
+
+// Subscribe returns a snapshot (statuses, history, the highlighted message) and a live channel.
 func (h *Hub) Subscribe() (snapshot []Event, live chan Event, cancel func()) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -147,6 +166,10 @@ func (h *Hub) Subscribe() (snapshot []Event, live chan Event, cancel func()) {
 	for i := range h.history {
 		m := h.history[i]
 		snapshot = append(snapshot, Event{Type: "message", Message: &m})
+	}
+	if h.highlight != nil {
+		hl := *h.highlight
+		snapshot = append(snapshot, Event{Type: "highlight", Message: &hl})
 	}
 	live = make(chan Event, 256)
 	h.subs[live] = struct{}{}

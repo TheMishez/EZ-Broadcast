@@ -72,11 +72,20 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .icon-btn:hover { color: var(--text); border-color: #3a3a3a; }
 .icon-btn.active { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent); }
 
+/* "A new version is out" (shown when GitHub has a newer EZGG Live release) */
+.update-bar { flex: none; display: block; width: 100%; text-align: left; cursor: pointer; font: 12.5px/1.35 var(--font);
+  padding: 7px 10px; border: 0; border-bottom: 1px solid var(--accent-line); background: var(--accent-tint); color: var(--accent-text); }
+.update-bar b { color: var(--accent); }
+.update-bar:hover { filter: brightness(1.15); }
+
 .feed { flex: 1; overflow-y: auto; padding: 8px 10px; }
 .dock .feed::-webkit-scrollbar, .settings::-webkit-scrollbar { width: 8px; }
 .dock .feed::-webkit-scrollbar-thumb, .settings::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
 
 .msg { padding: 3px 2px; word-wrap: break-word; overflow-wrap: anywhere; }
+.dock .msg { cursor: pointer; border-radius: 6px; }
+.dock .msg:hover { background: rgba(255, 255, 255, .04); }
+.dock .msg.highlighted { background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
 .msg .pill { margin-right: 6px; vertical-align: 1px; }
 .msg .badge { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
   padding: 1px 5px; margin-right: 4px; border-radius: 4px; vertical-align: 1px;
@@ -229,6 +238,25 @@ body.alerts { background: transparent; overflow: hidden; }
 .alert-text { color: var(--alert-text, var(--text)); margin-top: 4px; line-height: 1.3; overflow-wrap: anywhere; }
 .alert .emote { height: 1.4em; vertical-align: middle; }
 
+/* ---------- goal bar (transparent browser source, alert colors) ---------- */
+.goal .goal-stage { align-items: center; }
+.goal-bar { width: 100%; font-size: var(--alert-size, 26px); color: var(--alert-text, var(--text)); text-shadow: 0 1px 3px #000;
+  background: var(--alert-bg, rgba(14, 14, 14, .92)); border: 2px solid var(--alert-accent, var(--accent)); border-radius: .6em;
+  padding: .45em .7em .6em; box-shadow: 0 0 0 4px var(--alert-glow, rgba(251, 197, 13, .15)), 0 10px 30px rgba(0, 0, 0, .45); }
+.goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: .8em; margin-bottom: .35em; }
+.goal-title { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.goal-count { font-weight: 800; color: var(--alert-amount, var(--accent)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.goal-track { height: .7em; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden; position: relative; }
+.goal-fill { height: 100%; width: 0; border-radius: inherit; background: var(--alert-accent, var(--accent));
+  box-shadow: 0 0 12px var(--alert-glow2, rgba(251, 197, 13, .35)); transition: width .9s cubic-bezier(.2, 1, .3, 1); position: relative; overflow: hidden; }
+.goal-bar.anim .goal-fill::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .35) 50%, transparent 65%) 130% 0 / 250% 100% no-repeat;
+  animation: ez-sweep 3.5s ease-in-out 1s infinite; }
+@keyframes ez-sweep { 0% { background-position: 130% 0; } 45%, 100% { background-position: -30% 0; } }
+.goal-bar.full { animation: ez-glow 2.6s ease-in-out infinite; }
+.goal-bar.reached { animation: ez-goal 1.2s cubic-bezier(.2, 1.6, .4, 1), ez-glow 2.6s ease-in-out 1.2s infinite; }
+@keyframes ez-goal { 0%, 100% { transform: none; } 30% { transform: scale(1.06); } 60% { transform: scale(.98); } }
+
 /* Alert style editor (settings) */
 .alert-style { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 12px; }
 .alert-style label { display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -260,3 +288,10 @@ body.alerts { background: transparent; overflow: hidden; }
 .pack-row .hint { margin: 0; }
 .sound-row .sound-file.err { color: #ff6b6b; }
 .btn.small { padding: 5px 10px; font-size: 12px; }
+
+/* Goals settings */
+.goal-set + .goal-set { margin-top: 4px; }
+.goal-set .sub-label .hint { text-transform: none; letter-spacing: 0; font-weight: 400; margin: 0 0 0 6px; }
+.goal-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.goal-btns { display: flex; gap: 4px; }
+@media (max-width: 420px) { .goal-grid { grid-template-columns: 1fr 1fr; } }
