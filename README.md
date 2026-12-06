@@ -6,6 +6,8 @@
 
 Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked set of plugins and a sensible default profile, in one installer. No bloat: users tick only the plugins they want.
 
+**What makes it different:** a setup page on first launch (stream keys, multistreaming, encoder and quality picked for your PC), ready-made scenes that are already filled in, and EZ Chat: every platform's chat, viewers, alerts, goals and events in one dock.
+
 ## Screenshots
 
 | Setup on first launch | Ready-made scenes |
@@ -139,8 +141,11 @@ To bump OBS or plugins, run the **Update plugin lock** workflow manually. It ope
 
 - [x] **EZ Chat:** Twitch + Kick + YouTube + Rumble + Razo + TikTok in one dock + overlay
 - [ ] EZ Chat: send messages / mod actions (currently read-only)
-- [ ] First-launch tips screen
-- [ ] EZ overlay pack (alerts and stinger matching EZGG branding)
+- [x] EZ Chat: combined viewer count, Events tab, goal bars, show a chat message on stream
+- [x] Setup page on first launch (stream keys, multistreaming, encoder and quality)
+- [x] Ready-made scenes (Starting Soon, Gameplay, Just Chatting, BRB, Ending) with EZ screens and a webcam frame
+- [x] EZ overlay pack (alerts and stinger matching EZGG branding)
+- [x] Update alerts in EZ Chat
 - [x] EZ Live logo + icon (`branding/`, regenerate with `python branding/tools/make_logo.py branding/ezgg-logo-source.png branding ezgg-live-brand/data/icons`)
 - [x] EZ icon on the window, tray, taskbar and Task Manager; EZGG Live window title
 
