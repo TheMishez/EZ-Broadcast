@@ -121,5 +121,8 @@ func (a *App) alertStyleReply() AlertStyle {
 			st.SoundFiles[ev] = mod
 		}
 	}
+	if _, _, mod, ok := a.alertImage(); ok {
+		st.BackgroundFile = mod
+	}
 	return st
 }

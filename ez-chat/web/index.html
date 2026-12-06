@@ -87,11 +87,30 @@
         <label>Message text <input type="color" name="alerts.text"></label>
         <label class="check wide"><input type="checkbox" id="alert-name-own" checked> Use each chatter's own name color</label>
         <label>Name color <input type="color" name="alerts.name"></label>
-        <label class="wide">Background opacity <span id="alert-opacity-val"></span>
+        <label class="wide range">Background opacity <span id="alert-opacity-val"></span>
           <input type="range" name="alerts.opacity" min="0" max="100" step="1"></label>
+        <label class="wide range">Text size <span id="alert-size-val"></span>
+          <input type="range" name="alerts.size" min="12" max="96" step="1"></label>
+        <label class="wide range">Logo size <span id="alert-logo-val"></span>
+          <input type="range" name="alerts.logo" min="0" max="250" step="10"></label>
+        <label class="wide range">Max width <span id="alert-width-val"></span>
+          <input type="range" name="alerts.width" min="0" max="1920" step="20"></label>
+        <div class="wide file-row">
+          <span class="sound-label">Background picture</span>
+          <button class="btn small" id="alert-img-upload">Upload</button>
+          <button class="btn small ghost" id="alert-img-remove">Remove</button>
+          <select id="alert-img-fit" title="How the picture fills the alert">
+            <option value="cover">Fill</option>
+            <option value="contain">Fit</option>
+            <option value="stretch">Stretch</option>
+          </select>
+          <input type="file" id="alert-img-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+        </div>
+        <span class="wide sound-file hint small" id="alert-img-status"></span>
       </div>
       <div class="alert-preview" id="alert-preview"></div>
-      <div class="empty-actions left"><button class="btn ghost" id="alert-reset">Reset to EZ colors</button></div>
+      <p class="hint small">Long names and big donation messages wrap onto more lines. Lower <b>Max width</b> or <b>Text size</b> if they still take up too much room. The picture sits under the background color: turn <b>Background opacity</b> down to show more of it.</p>
+      <div class="empty-actions left"><button class="btn ghost" id="alert-reset">Reset to EZ look</button></div>
 
       <h3 class="sub-label">Sounds</h3>
       <div class="sounds" id="alert-sounds">
@@ -197,7 +216,7 @@
       <ol class="steps">
         <li>Open <b>⚙</b> and click <b>Copy</b> next to the alerts URL.</li>
         <li>In OBS, add a <b>Browser</b> source (e.g. 800 × 300), paste the URL and tick <b>Control audio via OBS</b> so you can set the chime's volume.</li>
-        <li>Click <b>Test alert</b> in ⚙ to see it. Change its colors right there too (there's a live preview), pick a sound for each kind of event (or upload your own), then click <b>Save</b>.</li>
+        <li>Click <b>Test alert</b> in ⚙ to see it. Change its colors, text size, logo size, width and background picture right there too (there's a live preview), pick a sound for each kind of event (or upload your own), then click <b>Save</b>.</li>
       </ol>
       <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants, TikTok gifts, and Twitch raids and Kick hosts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
     </div>

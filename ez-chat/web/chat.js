@@ -234,6 +234,7 @@
       fillAlertForm(cfg.alerts);
       const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
       fillSounds(cfg.alerts, st.soundFiles);
+      showImage(st.backgroundFile);
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
@@ -255,30 +256,68 @@
     const field = (k) => styleBox.querySelector(`[name="alerts.${k}"]`);
     const nameOwn = document.getElementById("alert-name-own");
     const opacityVal = document.getElementById("alert-opacity-val");
+    const sizeVal = document.getElementById("alert-size-val");
+    const logoVal = document.getElementById("alert-logo-val");
+    const widthVal = document.getElementById("alert-width-val");
+    const imgFit = document.getElementById("alert-img-fit");
+    const imgStatus = document.getElementById("alert-img-status");
+    let bgFile = 0;
     const preview = document.getElementById("alert-preview");
     const sample = { platform: "twitch", user: "aimgod_99", color: "#ff4500", amount: "$5.00",
       parts: [{ type: "text", text: "keep the CS2 grind going!" }] };
     function formStyle() {
       return { accent: field("accent").value, background: field("background").value, amount: field("amount").value,
         text: field("text").value, name: nameOwn.checked ? "" : field("name").value,
-        opacity: parseInt(field("opacity").value, 10) };
+        opacity: parseInt(field("opacity").value, 10), size: parseInt(field("size").value, 10),
+        logo: parseInt(field("logo").value, 10), width: parseInt(field("width").value, 10),
+        imageFit: imgFit.value, backgroundFile: bgFile };
     }
     function updatePreview() {
-      const st = applyAlertStyle(preview, formStyle());
+      const st = applyAlertStyle(preview, formStyle(), PREVIEW_SCALE);
       field("name").disabled = nameOwn.checked;
       opacityVal.textContent = st.opacity + "%";
-      const card = alertCard(sample, st.name);
+      sizeVal.textContent = st.size + " px";
+      logoVal.textContent = st.logo ? st.logo + "%" : "Hidden";
+      widthVal.textContent = st.width ? st.width + " px" : "Fit the source";
+      imgFit.disabled = !bgFile;
+      document.getElementById("alert-img-remove").disabled = !bgFile;
+      const card = alertCard(sample, st.name, st.logo === 0);
       card.classList.add("in");
       preview.replaceChildren(card);
     }
     function fillAlertForm(saved) {
       const st = alertStyle(saved);
-      for (const k of ["accent", "background", "amount", "text", "opacity"]) field(k).value = st[k];
+      for (const k of ["accent", "background", "amount", "text", "opacity", "size", "logo", "width"]) field(k).value = st[k];
+      imgFit.value = st.imageFit;
       nameOwn.checked = !st.name;
       field("name").value = st.name || "#ffffff";
       updatePreview();
     }
     styleBox.addEventListener("input", updatePreview);
+    imgFit.onchange = updatePreview;
+    // The picture is saved (and shown in OBS) as soon as it's uploaded or removed.
+    function showImage(file, msg, err) {
+      bgFile = file || 0;
+      imgStatus.classList.toggle("err", !!err);
+      imgStatus.textContent = msg || (bgFile ? "Picture uploaded ✓" : "No picture: just the background color");
+      updatePreview();
+    }
+    const imgPicker = document.getElementById("alert-img-file");
+    document.getElementById("alert-img-upload").onclick = () => imgPicker.click();
+    imgPicker.onchange = async () => {
+      const f = imgPicker.files[0];
+      imgPicker.value = "";
+      if (!f) return;
+      imgStatus.classList.remove("err");
+      imgStatus.textContent = "Uploading " + f.name + "…";
+      const res = await fetch("/api/alert-image", { method: "POST", body: f }).catch(() => null);
+      if (res && res.ok) showImage(Date.now(), f.name + " ✓");
+      else showImage(bgFile, res ? (await res.text()).trim() : "Upload failed", true);
+    };
+    document.getElementById("alert-img-remove").onclick = async () => {
+      const res = await fetch("/api/alert-image", { method: "DELETE" }).catch(() => null);
+      if (res && res.ok) showImage(0);
+    };
     document.getElementById("alert-reset").onclick = () => fillAlertForm(null);
     fillAlertForm(null);
 
@@ -337,11 +376,12 @@
       const cfg = {};
       inputs.forEach((i) => {
         const v = i.value.trim();
-        if (i.name === "alerts.opacity") set(cfg, i.name, parseInt(v, 10));
+        if (/^alerts\.(opacity|size|logo|width)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
         else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
         else set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
       });
       set(cfg, "alerts.sounds", soundModes());
+      set(cfg, "alerts.imageFit", imgFit.value);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
@@ -387,8 +427,12 @@
 
 
   // ------------------------------------------------------------------ alert style
-  const ALERT_DEFAULTS = { accent: "#fbc50d", background: "#0e0e0e", opacity: 92, name: "", amount: "#fbc50d", text: "#f4f4f4" };
+  const ALERT_DEFAULTS = { accent: "#fbc50d", background: "#0e0e0e", opacity: 92, name: "", amount: "#fbc50d", text: "#f4f4f4",
+    size: 26, logo: 100, width: 0, imageFit: "cover", backgroundFile: 0 };
+  const ALERT_RANGES = { opacity: [0, 100], size: [12, 120], logo: [0, 250], width: [0, 3840] };
+  const FITS = { cover: "cover", contain: "contain", stretch: "100% 100%" };
   const HEX = /^#[0-9a-f]{6}$/i;
+  const PREVIEW_SCALE = 0.55;
   function rgba(hex, a) {
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
@@ -396,13 +440,23 @@
   function alertStyle(st) {
     const out = { ...ALERT_DEFAULTS };
     for (const k of ["accent", "background", "name", "amount", "text"]) if (HEX.test(st?.[k] || "")) out[k] = st[k];
-    const op = Number(st?.opacity);
-    if (st?.opacity != null && op >= 0 && op <= 100) out.opacity = op;
+    for (const [k, [lo, hi]] of Object.entries(ALERT_RANGES)) {
+      const v = Number(st?.[k]);
+      if (st?.[k] != null && st[k] !== "" && v >= lo && v <= hi) out[k] = v;
+    }
+    if (FITS[st?.imageFit]) out.imageFit = st.imageFit;
+    if (Number(st?.backgroundFile) > 0) out.backgroundFile = Number(st.backgroundFile);
     return out;
   }
   // Puts a style on an element as the CSS variables the .alert rules read.
-  function applyAlertStyle(target, st) {
+  // scale shrinks sizes for the small preview in settings.
+  function applyAlertStyle(target, st, scale = 1) {
     const s = alertStyle(st);
+    target.style.setProperty("--alert-size", s.size * scale + "px");
+    target.style.setProperty("--alert-logo", s.logo / 100);
+    target.style.setProperty("--alert-maxw", s.width ? s.width * scale + "px" : "100%");
+    target.style.setProperty("--alert-img", s.backgroundFile ? `url("/alert-image?v=${s.backgroundFile}")` : "none");
+    target.style.setProperty("--alert-fit", FITS[s.imageFit]);
     target.style.setProperty("--alert-accent", s.accent);
     target.style.setProperty("--alert-glow", rgba(s.accent, 0.15));
     target.style.setProperty("--alert-bg", rgba(s.background, s.opacity / 100));
@@ -411,9 +465,9 @@
     return s;
   }
 
-  function alertCard(m, nameOverride) {
+  function alertCard(m, nameOverride, logoHidden) {
     const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
-    const box = el("div", `alert p-${m.platform}`);
+    const box = el("div", `alert p-${m.platform}${logoHidden ? " no-logo" : ""}`);
     const logo = el("span", `pill ${m.platform}`, p.letter);
     logo.title = p.name;
     const head = el("div", "alert-head");
@@ -500,7 +554,7 @@
       if (showing || !queue.length) return;
       showing = true;
       const m = queue.shift();
-      const box = alertCard(m, style.name);
+      const box = alertCard(m, style.name, style.logo === 0);
       stage.append(box);
       requestAnimationFrame(() => box.classList.add("in"));
       playSound(m.alert || (m.kind === "donation" ? "donation" : "sub"));

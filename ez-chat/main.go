@@ -69,12 +69,20 @@ type AlertStyle struct {
 	Name       string `json:"name"`       // "" = each chatter's own color
 	Amount     string `json:"amount"`
 	Text       string `json:"text"`
+	Size       *int   `json:"size"`  // text size in px (the logo and spacing follow it)
+	Logo       *int   `json:"logo"`  // platform logo size, % of normal; 0 hides it
+	Width      *int   `json:"width"` // widest the card gets in px; 0 = as wide as the source
+	// How an uploaded background picture fills the card: "cover" (default),
+	// "contain" or "stretch". The picture itself is images/alert-background.*.
+	ImageFit string `json:"imageFit"`
 	// Sound per alert type (see alertEvents): "chime", "custom" (an uploaded
 	// file in sounds/) or "none". Missing = chime.
 	Sounds map[string]string `json:"sounds,omitempty"`
 	// Only in /api/alert-style replies: which types have an uploaded file, and
 	// its modification time (so the alert box reloads it after a change).
 	SoundFiles map[string]int64 `json:"soundFiles,omitempty"`
+	// Only in replies: the background picture's modification time, if there is one.
+	BackgroundFile int64 `json:"backgroundFile,omitempty"`
 }
 
 // The alert types that can each have their own sound.
@@ -98,11 +106,26 @@ func (a AlertStyle) withDefaults() AlertStyle {
 		Amount:     pick(a.Amount, "#fbc50d"),
 		Text:       pick(a.Text, "#f4f4f4"),
 	}
-	op := 92
-	if a.Opacity != nil && *a.Opacity >= 0 && *a.Opacity <= 100 {
-		op = *a.Opacity
+	between := func(p *int, lo, hi, def int) *int {
+		v := def
+		if p != nil && *p >= lo && *p <= hi {
+			v = *p
+		}
+		return &v
 	}
-	out.Opacity = &op
+	out.Opacity = between(a.Opacity, 0, 100, 92)
+	out.Size = between(a.Size, 12, 120, 26)
+	out.Logo = between(a.Logo, 0, 250, 100)
+	out.Width = between(a.Width, 0, 3840, 0)
+	if out.Width != nil && *out.Width > 0 && *out.Width < 200 {
+		*out.Width = 200
+	}
+	switch a.ImageFit {
+	case "contain", "stretch":
+		out.ImageFit = a.ImageFit
+	default:
+		out.ImageFit = "cover"
+	}
 	out.Sounds = map[string]string{}
 	for _, ev := range alertEvents {
 		switch mode := a.Sounds[ev]; mode {

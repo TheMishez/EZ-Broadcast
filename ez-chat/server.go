@@ -83,6 +83,7 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	})
 
 	addSoundRoutes(mux, app)
+	addImageRoutes(mux, app)
 
 	// The settings page's "Test" buttons: one fake alert of the given type
 	// (?event=sub|gift|donation|raid), not kept in chat history.

@@ -136,6 +136,17 @@ func TestAlertStyleDefaultsAndValidation(t *testing.T) {
 	if v := (AlertStyle{Opacity: &bad}).withDefaults(); *v.Opacity != 92 {
 		t.Fatalf("opacity out of range should fall back: %d", *v.Opacity)
 	}
+	if *d.Size != 26 || *d.Logo != 100 || *d.Width != 0 || d.ImageFit != "cover" {
+		t.Fatalf("size defaults: %+v", d)
+	}
+	zero, big, narrow, huge := 0, 40, 50, 500
+	v := AlertStyle{Size: &big, Logo: &zero, Width: &narrow, ImageFit: "url(x)"}.withDefaults()
+	if *v.Size != 40 || *v.Logo != 0 || *v.Width != 200 || v.ImageFit != "cover" {
+		t.Fatalf("sizes: size %d logo %d width %d fit %q", *v.Size, *v.Logo, *v.Width, v.ImageFit)
+	}
+	if v := (AlertStyle{Size: &huge, ImageFit: "contain"}).withDefaults(); *v.Size != 26 || v.ImageFit != "contain" {
+		t.Fatalf("size out of range should fall back: %d %q", *v.Size, v.ImageFit)
+	}
 
 	h := testServer(t)
 	post := httptest.NewRequest("POST", "/api/config", strings.NewReader(`{"alerts":{"accent":"#123456","opacity":0}}`))
@@ -206,5 +217,44 @@ func TestSaveOnlyRestartsChatsWhenSourcesChange(t *testing.T) {
 	b.Kick.Channel = "y"
 	if sameSources(a, b) {
 		t.Fatal("a new channel should reconnect")
+	}
+}
+
+func TestAlertImageUploadServeAndRemove(t *testing.T) {
+	h := testServer(t)
+	do := func(method, path string, body []byte) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewReader(body))
+		req.Host = "127.0.0.1:17770"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := do("POST", "/api/alert-image", []byte("<svg onload=alert(1)>")); rec.Code != 415 {
+		t.Fatalf("non-image upload: %d", rec.Code)
+	}
+	if rec := do("GET", "/alert-image", nil); rec.Code != 404 {
+		t.Fatalf("no picture yet: %d", rec.Code)
+	}
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 32)...)
+	if rec := do("POST", "/api/alert-image", png); rec.Code != 204 {
+		t.Fatalf("upload: %d %s", rec.Code, rec.Body)
+	}
+	rec := do("GET", "/alert-image", nil)
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" || !bytes.Equal(rec.Body.Bytes(), png) {
+		t.Fatalf("serve: %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if body := do("GET", "/api/alert-style", nil).Body.String(); !strings.Contains(body, `"backgroundFile":`) {
+		t.Fatalf("alert-style should mention the picture: %s", body)
+	}
+	gif := append([]byte("GIF89a"), make([]byte, 32)...)
+	do("POST", "/api/alert-image", gif)
+	if ct := do("GET", "/alert-image", nil).Header().Get("Content-Type"); ct != "image/gif" {
+		t.Fatalf("replacing the picture: %q", ct)
+	}
+	if rec := do("DELETE", "/api/alert-image", nil); rec.Code != 204 {
+		t.Fatalf("remove: %d", rec.Code)
+	}
+	if rec := do("GET", "/alert-image", nil); rec.Code != 404 {
+		t.Fatalf("after remove: %d", rec.Code)
 	}
 }
