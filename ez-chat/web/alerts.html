@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EZ Chat Alerts</title>
+<link rel="stylesheet" href="chat.css">
+</head>
+<!--
+  Add as an OBS Browser source (e.g. 800 x 300). Options (add to the URL):
+    ?duration=7              seconds each alert stays up
+    &sound=0                 no chime
+    &volume=0.5              chime volume, 0 to 1
+    &platforms=twitch,kick   only alerts from these platforms
+-->
+<body class="alerts">
+  <main id="stage" class="stage"></main>
+  <script src="chat.js"></script>
+  <script>EZChat.alerts();</script>
+</body>
+</html>

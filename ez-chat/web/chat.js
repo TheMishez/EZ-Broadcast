@@ -195,6 +195,8 @@
     const inputs = settings.querySelectorAll("input[name]");
     const overlayUrl = document.getElementById("overlay-url");
     overlayUrl.value = `${location.origin}/overlay?fade=30`;
+    const alertsUrl = document.getElementById("alerts-url");
+    alertsUrl.value = `${location.origin}/alerts`;
 
     function get(obj, path) { return path.split(".").reduce((o, k) => (o ? o[k] : undefined), obj); }
     function set(obj, path, v) {
@@ -225,9 +227,15 @@
     async function openSettings() {
       const cfg = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
       inputs.forEach((i) => {
+        if (i.name.startsWith("alerts.")) return;
         const v = get(cfg, i.name);
         i.value = v == null || v === 0 ? "" : v;
       });
+      fillAlertForm(cfg.alerts);
+      const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+      fillSounds(cfg.alerts, st.soundFiles);
+      showImage(st.backgroundFile);
+      showMedia(st.mediaFiles);
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
@@ -240,16 +248,203 @@
       overlayUrl.select();
       navigator.clipboard?.writeText(overlayUrl.value).catch(() => document.execCommand("copy"));
     };
-    document.getElementById("save").onclick = async () => {
+    document.getElementById("copy-alerts").onclick = () => {
+      alertsUrl.select();
+      navigator.clipboard?.writeText(alertsUrl.value).catch(() => document.execCommand("copy"));
+    };
+    // ---- alert colors: form <-> live preview ----
+    const styleBox = document.getElementById("alert-style");
+    const field = (k) => document.querySelector(`[name="alerts.${k}"]`);
+    const nameOwn = document.getElementById("alert-name-own");
+    const opacityVal = document.getElementById("alert-opacity-val");
+    const sizeVal = document.getElementById("alert-size-val");
+    const logoVal = document.getElementById("alert-logo-val");
+    const widthVal = document.getElementById("alert-width-val");
+    const imgFit = document.getElementById("alert-img-fit");
+    const imgStatus = document.getElementById("alert-img-status");
+    let bgFile = 0;
+    let mediaFiles = {};
+    const layoutSel = document.getElementById("alert-layout");
+    const boxOn = document.getElementById("alert-box");
+    const mediaSizeVal = document.getElementById("alert-media-size-val");
+    const preview = document.getElementById("alert-preview");
+    const sample = { platform: "twitch", user: "aimgod_99", color: "#ff4500", amount: "$5.00",
+      parts: [{ type: "text", text: "keep the CS2 grind going!" }] };
+    function formStyle() {
+      return { accent: field("accent").value, background: field("background").value, amount: field("amount").value,
+        text: field("text").value, name: nameOwn.checked ? "" : field("name").value,
+        opacity: parseInt(field("opacity").value, 10), size: parseInt(field("size").value, 10),
+        logo: parseInt(field("logo").value, 10), width: parseInt(field("width").value, 10),
+        imageFit: imgFit.value, backgroundFile: bgFile, layout: layoutSel.value, box: boxOn.checked,
+        mediaSize: parseInt(field("mediaSize").value, 10), mediaFiles };
+    }
+    function updatePreview() {
+      const st = applyAlertStyle(preview, formStyle(), PREVIEW_SCALE);
+      field("name").disabled = nameOwn.checked;
+      opacityVal.textContent = st.opacity + "%";
+      sizeVal.textContent = st.size + " px";
+      logoVal.textContent = st.logo ? st.logo + "%" : "Hidden";
+      widthVal.textContent = st.width ? st.width + " px" : "Fit the source";
+      imgFit.disabled = !bgFile;
+      document.getElementById("alert-img-remove").disabled = !bgFile;
+      mediaSizeVal.textContent = st.mediaSize + " px";
+      const card = alertCard(sample, st, "donation");
+      card.classList.add("in");
+      preview.replaceChildren(card);
+    }
+    function fillAlertForm(saved) {
+      const st = alertStyle(saved);
+      for (const k of ["accent", "background", "amount", "text", "opacity", "size", "logo", "width", "mediaSize"]) field(k).value = st[k];
+      imgFit.value = st.imageFit;
+      layoutSel.value = st.layout;
+      boxOn.checked = st.box;
+      nameOwn.checked = !st.name;
+      field("name").value = st.name || "#ffffff";
+      updatePreview();
+    }
+    styleBox.addEventListener("input", updatePreview);
+    document.getElementById("alert-media-style").addEventListener("input", updatePreview);
+    imgFit.onchange = updatePreview;
+    layoutSel.onchange = updatePreview;
+
+    // ---- alert images/GIFs, one per type (saved as soon as they're uploaded) ----
+    const mediaRows = [...document.querySelectorAll("#alert-media .sound-row")];
+    function showMedia(files) {
+      mediaFiles = files || {};
+      for (const row of mediaRows) {
+        const ev = row.dataset.event, label = row.querySelector("[data-file]");
+        label.classList.remove("err");
+        label.textContent = mediaFiles[ev] ? (mediaFiles[ev].video ? "Video uploaded ✓" : "Image uploaded ✓")
+          : ev === "all" ? "None: just the text" : "Uses the one for every alert";
+        row.querySelector("[data-remove]").disabled = !mediaFiles[ev];
+      }
+      updatePreview();
+    }
+    for (const row of mediaRows) {
+      const ev = row.dataset.event;
+      const picker = row.querySelector("input[type=file]");
+      const label = row.querySelector("[data-file]");
+      row.querySelector("[data-upload]").onclick = () => picker.click();
+      picker.onchange = async () => {
+        const f = picker.files[0];
+        picker.value = "";
+        if (!f) return;
+        label.classList.remove("err");
+        label.textContent = "Uploading " + f.name + "…";
+        const res = await fetch(`/api/alert-media/${ev}`, { method: "POST", body: f }).catch(() => null);
+        if (res && res.ok) {
+          showMedia({ ...mediaFiles, [ev]: { mod: Date.now(), video: /^video\//.test(f.type) } });
+          label.textContent = f.name + " ✓";
+        } else {
+          label.classList.add("err");
+          label.textContent = res ? (await res.text()).trim() : "Upload failed";
+        }
+      };
+      row.querySelector("[data-remove]").onclick = async () => {
+        const res = await fetch(`/api/alert-media/${ev}`, { method: "DELETE" }).catch(() => null);
+        if (res && res.ok) {
+          const next = { ...mediaFiles };
+          delete next[ev];
+          showMedia(next);
+        }
+      };
+    }
+    // The picture is saved (and shown in OBS) as soon as it's uploaded or removed.
+    function showImage(file, msg, err) {
+      bgFile = file || 0;
+      imgStatus.classList.toggle("err", !!err);
+      imgStatus.textContent = msg || (bgFile ? "Picture uploaded ✓" : "No picture: just the background color");
+      updatePreview();
+    }
+    const imgPicker = document.getElementById("alert-img-file");
+    document.getElementById("alert-img-upload").onclick = () => imgPicker.click();
+    imgPicker.onchange = async () => {
+      const f = imgPicker.files[0];
+      imgPicker.value = "";
+      if (!f) return;
+      imgStatus.classList.remove("err");
+      imgStatus.textContent = "Uploading " + f.name + "…";
+      const res = await fetch("/api/alert-image", { method: "POST", body: f }).catch(() => null);
+      if (res && res.ok) showImage(Date.now(), f.name + " ✓");
+      else showImage(bgFile, res ? (await res.text()).trim() : "Upload failed", true);
+    };
+    document.getElementById("alert-img-remove").onclick = async () => {
+      const res = await fetch("/api/alert-image", { method: "DELETE" }).catch(() => null);
+      if (res && res.ok) showImage(0);
+    };
+    document.getElementById("alert-reset").onclick = () => fillAlertForm(null);
+    fillAlertForm(null);
+
+    // ---- alert sounds ----
+    const soundRows = [...document.querySelectorAll("#alert-sounds .sound-row")];
+    function soundModes() {
+      const out = {};
+      for (const row of soundRows) out[row.dataset.event] = row.querySelector("[data-sound]").value;
+      return out;
+    }
+    function fillSounds(saved, files) {
+      for (const row of soundRows) {
+        const ev = row.dataset.event;
+        row.querySelector("[data-sound]").value = (saved && saved.sounds && saved.sounds[ev]) || "chime";
+        const label = row.querySelector("[data-file]");
+        label.classList.remove("err");
+        label.textContent = files && files[ev] ? "Custom sound uploaded ✓" : "No custom sound yet";
+      }
+    }
+    for (const row of soundRows) {
+      const ev = row.dataset.event;
+      const picker = row.querySelector("input[type=file]");
+      const label = row.querySelector("[data-file]");
+      row.querySelector("[data-upload]").onclick = () => picker.click();
+      picker.onchange = async () => {
+        const f = picker.files[0];
+        picker.value = "";
+        if (!f) return;
+        label.classList.remove("err");
+        label.textContent = "Uploading " + f.name + "…";
+        const res = await fetch(`/api/sounds/${ev}`, { method: "POST", body: f }).catch(() => null);
+        if (res && res.ok) {
+          row.querySelector("[data-sound]").value = "custom";
+          label.textContent = f.name + " ✓ (click Save to keep this choice)";
+        } else {
+          label.classList.add("err");
+          label.textContent = res ? (await res.text()).trim() : "Upload failed";
+        }
+      };
+      const testBtn = row.querySelector("[data-test]");
+      testBtn.onclick = async () => {
+        const ok = (await saveAll()) &&
+          (await fetch(`/api/test-alert?event=${ev}`, { method: "POST" }).then((r) => r.ok).catch(() => false));
+        testBtn.textContent = ok ? "Sent ✓" : "Failed";
+        setTimeout(() => (testBtn.textContent = "Test"), 2000);
+      };
+    }
+
+    const testBtn = document.getElementById("test-alert");
+    testBtn.onclick = async () => {
+      const ok = await fetch("/api/test-alert", { method: "POST" }).then((r) => r.ok).catch(() => false);
+      testBtn.textContent = ok ? "Sent ✓" : "Failed";
+      setTimeout(() => (testBtn.textContent = "Test alert"), 2000);
+    };
+    async function saveAll() {
       const cfg = {};
       inputs.forEach((i) => {
         const v = i.value.trim();
-        set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
+        if (/^alerts\.(opacity|size|logo|width|mediaSize)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
+        else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
+        else set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
       });
+      set(cfg, "alerts.sounds", soundModes());
+      set(cfg, "alerts.imageFit", imgFit.value);
+      set(cfg, "alerts.layout", layoutSel.value);
+      set(cfg, "alerts.box", boxOn.checked);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
-      });
-      if (res.ok) closeSettings();
+      }).catch(() => null);
+      return !!(res && res.ok);
+    }
+    document.getElementById("save").onclick = async () => {
+      if (await saveAll()) closeSettings();
       else alert("Couldn't save settings.");
     };
 
@@ -286,5 +481,198 @@
     });
   }
 
-  window.EZChat = { dock, overlay };
+
+  // ------------------------------------------------------------------ alert style
+  const ALERT_DEFAULTS = { accent: "#fbc50d", background: "#0e0e0e", opacity: 92, name: "", amount: "#fbc50d", text: "#f4f4f4",
+    size: 26, logo: 100, width: 0, imageFit: "cover", backgroundFile: 0,
+    layout: "above", mediaSize: 200, box: true, mediaFiles: {} };
+  const ALERT_RANGES = { opacity: [0, 100], size: [12, 120], logo: [0, 250], width: [0, 3840], mediaSize: [40, 1080] };
+  const LAYOUTS = ["above", "beside", "below", "over"];
+  const FITS = { cover: "cover", contain: "contain", stretch: "100% 100%" };
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const PREVIEW_SCALE = 0.55;
+  function rgba(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function alertStyle(st) {
+    const out = { ...ALERT_DEFAULTS };
+    for (const k of ["accent", "background", "name", "amount", "text"]) if (HEX.test(st?.[k] || "")) out[k] = st[k];
+    for (const [k, [lo, hi]] of Object.entries(ALERT_RANGES)) {
+      const v = Number(st?.[k]);
+      if (st?.[k] != null && st[k] !== "" && v >= lo && v <= hi) out[k] = v;
+    }
+    if (FITS[st?.imageFit]) out.imageFit = st.imageFit;
+    if (LAYOUTS.includes(st?.layout)) out.layout = st.layout;
+    if (st?.box === false) out.box = false;
+    if (st?.mediaFiles && typeof st.mediaFiles === "object") out.mediaFiles = st.mediaFiles;
+    if (Number(st?.backgroundFile) > 0) out.backgroundFile = Number(st.backgroundFile);
+    return out;
+  }
+  // Puts a style on an element as the CSS variables the .alert rules read.
+  // scale shrinks sizes for the small preview in settings.
+  function applyAlertStyle(target, st, scale = 1) {
+    const s = alertStyle(st);
+    target.style.setProperty("--alert-size", s.size * scale + "px");
+    target.style.setProperty("--alert-logo", s.logo / 100);
+    target.style.setProperty("--alert-maxw", s.width ? s.width * scale + "px" : "100%");
+    target.style.setProperty("--alert-img", s.backgroundFile ? `url("/alert-image?v=${s.backgroundFile}")` : "none");
+    target.style.setProperty("--alert-fit", FITS[s.imageFit]);
+    target.style.setProperty("--alert-media", s.mediaSize * scale + "px");
+    target.style.setProperty("--alert-accent", s.accent);
+    target.style.setProperty("--alert-glow", rgba(s.accent, 0.15));
+    target.style.setProperty("--alert-bg", rgba(s.background, s.opacity / 100));
+    target.style.setProperty("--alert-amount", s.amount);
+    target.style.setProperty("--alert-text", s.text);
+    return s;
+  }
+
+  // The image/GIF/video for an alert type: its own, else the "all" one.
+  function alertMedia(st, type) {
+    const f = (st.mediaFiles || {})[type] ? type : (st.mediaFiles || {}).all ? "all" : "";
+    if (!f) return null;
+    return { url: `/alert-media/${f}?v=${st.mediaFiles[f].mod}`, video: !!st.mediaFiles[f].video };
+  }
+
+  // st is an alertStyle(); type picks the alert's image.
+  function alertCard(m, st, type) {
+    const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
+    const media = alertMedia(st, type);
+    let cls = `alert p-${m.platform}`;
+    if (st.logo === 0) cls += " no-logo";
+    if (!st.box) cls += " no-box";
+    if (media) cls += ` has-media layout-${st.layout}`;
+    const box = el("div", cls);
+    const nameOverride = st.name;
+    const logo = el("span", `pill ${m.platform}`, p.letter);
+    logo.title = p.name;
+    const head = el("div", "alert-head");
+    const user = el("span", "user", m.user || "Someone");
+    user.style.color = nameOverride || nameColor(m);
+    head.append(user);
+    if (m.amount) head.append(el("span", "amount", m.amount));
+    const body = el("div", "alert-body");
+    body.append(head);
+    const text = el("div", "alert-text");
+    for (const part of m.parts || []) {
+      if (part.type === "emote" && part.url && safeEmote(part.url)) {
+        const img = el("img", "emote");
+        img.src = part.url;
+        img.alt = part.text || "";
+        text.append(img);
+      } else {
+        text.append(document.createTextNode(part.text || ""));
+      }
+    }
+    if (text.childNodes.length) body.append(text);
+    const main = el("div", "alert-main");
+    main.append(logo, body);
+    if (media) {
+      const wrap = el("div", "alert-media");
+      const v = el(media.video ? "video" : "img");
+      if (media.video) Object.assign(v, { autoplay: true, muted: true, loop: true, playsInline: true });
+      else v.alt = "";
+      v.src = media.url;
+      wrap.append(v);
+      box.append(wrap);
+    }
+    box.append(main);
+    return box;
+  }
+
+  // ------------------------------------------------------------------ alerts
+  // One pop-up at a time for subs, gifts, bits, Super Chats, rants and other
+  // money events from every platform. Only new events: the server sends a
+  // "live" marker after replaying history, so reloading OBS doesn't replay alerts.
+  function alerts() {
+    const q = new URLSearchParams(location.search);
+    const seconds = Math.max(2, parseFloat(q.get("duration") ?? "7") || 7);
+    const volume = Math.min(1, Math.max(0, parseFloat(q.get("volume") ?? "0.5")));
+    const sound = q.get("sound") !== "0" && volume > 0;
+    const only = (q.get("platforms") || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const stage = document.getElementById("stage");
+    const queue = [];
+    const seen = new Set();
+    let live = false;
+    let showing = false;
+    let audio = null;
+    let style = alertStyle(null);
+    function loadStyle() {
+      fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+        .then((st) => { style = { ...applyAlertStyle(document.documentElement, st), sounds: st.sounds, soundFiles: st.soundFiles }; })
+        .catch(() => {});
+    }
+    loadStyle();
+
+    function chime() {
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        const t = audio.currentTime;
+        [[784, 0], [1047, 0.12], [1319, 0.24]].forEach(([f, d]) => {
+          const o = audio.createOscillator(), g = audio.createGain();
+          o.type = "triangle";
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0, t + d);
+          g.gain.linearRampToValueAtTime(volume * 0.35, t + d + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.6);
+          o.connect(g).connect(audio.destination);
+          o.start(t + d);
+          o.stop(t + d + 0.65);
+        });
+      } catch (_) { /* no audio: show the alert anyway */ }
+    }
+
+    // Each alert type plays its own sound: the chime, an uploaded file, or nothing.
+    function playSound(type) {
+      if (!sound) return;
+      const mode = (style.sounds && style.sounds[type]) || "chime";
+      if (mode === "none") return;
+      const file = style.soundFiles && style.soundFiles[type];
+      if (mode === "custom" && file) {
+        const a = new Audio(`/sounds/${type}?v=${file}`);
+        a.volume = volume;
+        a.play().catch(chime);
+        return;
+      }
+      chime();
+    }
+
+    function next() {
+      if (showing || !queue.length) return;
+      showing = true;
+      const m = queue.shift();
+      const type = m.alert || (m.kind === "donation" ? "donation" : "sub");
+      const box = alertCard(m, style, type);
+      stage.append(box);
+      requestAnimationFrame(() => box.classList.add("in"));
+      playSound(type);
+      setTimeout(() => {
+        box.classList.remove("in");
+        box.classList.add("out");
+        setTimeout(() => { box.remove(); showing = false; next(); }, 600);
+      }, seconds * 1000);
+    }
+
+    function add(m) {
+      if (only.length && !only.includes(m.platform)) return;
+      const key = `${m.platform}:${m.id}`;
+      if (m.id && seen.has(key)) return;
+      if (m.id) seen.add(key);
+      queue.push(m);
+      next();
+    }
+
+    const es = connect((ev) => {
+      if (ev.type === "live") { live = true; return; }
+      if (ev.type === "settings") { loadStyle(); return; }
+      if (ev.type === "test-alert" && ev.message) { add(ev.message); return; }
+      if (ev.type !== "message" || !live) return;
+      const m = ev.message;
+      if (m.alert && m.alert !== "none") add(m);
+    });
+    // A reconnect replays history again before its own "live" marker.
+    es.addEventListener("open", () => { live = false; });
+  }
+
+  window.EZChat = { dock, overlay, alerts };
 })();

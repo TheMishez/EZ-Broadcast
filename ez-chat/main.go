@@ -18,7 +18,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -55,6 +58,101 @@ type Config struct {
 		Channel string `json:"channel"`
 		APIKey  string `json:"apiKey"` // Euler Stream key: TikTok chat needs signing
 	} `json:"tiktok"`
+	Alerts AlertStyle `json:"alerts"`
+}
+
+// AlertStyle is how the alert box looks. Empty fields mean the EZ defaults.
+type AlertStyle struct {
+	Accent     string `json:"accent"`     // border and glow
+	Background string `json:"background"` // card background
+	Opacity    *int   `json:"opacity"`    // background opacity, 0-100
+	Name       string `json:"name"`       // "" = each chatter's own color
+	Amount     string `json:"amount"`
+	Text       string `json:"text"`
+	Size       *int   `json:"size"`  // text size in px (the logo and spacing follow it)
+	Logo       *int   `json:"logo"`  // platform logo size, % of normal; 0 hides it
+	Width      *int   `json:"width"` // widest the card gets in px; 0 = as wide as the source
+	// How an uploaded background picture fills the card: "cover" (default),
+	// "contain" or "stretch". The picture itself is images/alert-background.*.
+	ImageFit string `json:"imageFit"`
+	// Where the text goes next to the alert's image or GIF: "above" the text
+	// (image on top, the default), "beside" (image on the left), "below" or
+	// "over" (text on top of the image).
+	Layout    string `json:"layout"`
+	MediaSize *int   `json:"mediaSize"` // tallest the image gets, in px
+	Box       *bool  `json:"box"`       // show the card (background, border, glow); default true
+	// Sound per alert type (see alertEvents): "chime", "custom" (an uploaded
+	// file in sounds/) or "none". Missing = chime.
+	Sounds map[string]string `json:"sounds,omitempty"`
+	// Only in /api/alert-style replies: which types have an uploaded file, and
+	// its modification time (so the alert box reloads it after a change).
+	SoundFiles map[string]int64 `json:"soundFiles,omitempty"`
+	// Only in replies: the background picture's modification time, if there is one.
+	BackgroundFile int64 `json:"backgroundFile,omitempty"`
+	// Only in replies: which alert types have their own image/GIF/video ("all" = any type).
+	MediaFiles map[string]MediaFile `json:"mediaFiles,omitempty"`
+}
+
+// The alert types that can each have their own sound.
+var alertEvents = []string{"sub", "gift", "donation", "raid"}
+
+var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// withDefaults fills in the EZ look and drops anything that isn't a plain #rrggbb
+// color, so the alerts page never gets CSS it didn't expect.
+func (a AlertStyle) withDefaults() AlertStyle {
+	pick := func(v, def string) string {
+		if hexColor.MatchString(v) {
+			return strings.ToLower(v)
+		}
+		return def
+	}
+	out := AlertStyle{
+		Accent:     pick(a.Accent, "#fbc50d"),
+		Background: pick(a.Background, "#0e0e0e"),
+		Name:       pick(a.Name, ""),
+		Amount:     pick(a.Amount, "#fbc50d"),
+		Text:       pick(a.Text, "#f4f4f4"),
+	}
+	between := func(p *int, lo, hi, def int) *int {
+		v := def
+		if p != nil && *p >= lo && *p <= hi {
+			v = *p
+		}
+		return &v
+	}
+	out.Opacity = between(a.Opacity, 0, 100, 92)
+	out.Size = between(a.Size, 12, 120, 26)
+	out.Logo = between(a.Logo, 0, 250, 100)
+	out.Width = between(a.Width, 0, 3840, 0)
+	if out.Width != nil && *out.Width > 0 && *out.Width < 200 {
+		*out.Width = 200
+	}
+	out.MediaSize = between(a.MediaSize, 40, 1080, 200)
+	switch a.Layout {
+	case "beside", "below", "over":
+		out.Layout = a.Layout
+	default:
+		out.Layout = "above"
+	}
+	box := a.Box == nil || *a.Box
+	out.Box = &box
+	switch a.ImageFit {
+	case "contain", "stretch":
+		out.ImageFit = a.ImageFit
+	default:
+		out.ImageFit = "cover"
+	}
+	out.Sounds = map[string]string{}
+	for _, ev := range alertEvents {
+		switch mode := a.Sounds[ev]; mode {
+		case "custom", "none":
+			out.Sounds[ev] = mode
+		default:
+			out.Sounds[ev] = "chime"
+		}
+	}
+	return out
 }
 
 // Every platform EZ Chat knows, in the order the dock lists them.
@@ -93,9 +191,21 @@ type App struct {
 	cancel context.CancelFunc
 }
 
+// sameSources reports whether two configs connect to the same chats, so a
+// save that only changes the alert look doesn't drop every connection.
+func sameSources(a, b Config) bool {
+	a.Alerts, b.Alerts = AlertStyle{}, AlertStyle{}
+	a.Port, b.Port = 0, 0
+	return reflect.DeepEqual(a, b)
+}
+
 func (a *App) apply(cfg Config) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.cancel != nil && sameSources(a.cfg, cfg) {
+		a.cfg = cfg
+		return
+	}
 	if a.cancel != nil {
 		a.cancel()
 	}

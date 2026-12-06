@@ -113,6 +113,33 @@
       "tag": "latest",
       "asset": "(?i)windows.*\\.zip$",
       "default": false
+    },
+    {
+      "id": "dsk",
+      "name": "Downstream Keyer",
+      "description": "Keep a webcam, logo or overlay on top of every scene, set up once",
+      "repo": "exeldro/obs-downstream-keyer",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": true
+    },
+    {
+      "id": "waveform",
+      "name": "Waveform",
+      "description": "Audio visualizer for just chatting and music scenes",
+      "repo": "phandasm/waveform",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": false
+    },
+    {
+      "id": "inputoverlay",
+      "name": "Input Overlay",
+      "description": "Show your keyboard and mouse presses on stream (FPS games)",
+      "repo": "univrsal/input-overlay",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": false
     }
   ]
 }

@@ -17,6 +17,7 @@ Twitch, Kick, YouTube, Rumble, Razo and TikTok chat in one place, for EZGG Live.
    - **TikTok:** your `@username`, plus a free API key from [eulerstream.com](https://www.eulerstream.com) (sign up, then copy the key from your dashboard). TikTok has no official chat API; Euler Stream opens TikTok's chat connection for EZ Chat, so your username goes through their service.
 5. **Click Save.** A status chip appears per platform: **yellow** = connected, **pulsing** = connecting or waiting for you to go live, **red** = problem (hover it for details).
 6. **Optional, chat on stream:** in ⚙, copy the overlay URL, then in OBS add a **Browser** source with that URL (e.g. 400 × 600).
+7. **Optional, alerts on stream:** in ⚙, copy the alerts URL and add it as another **Browser** source (e.g. 800 × 300, tick *Control audio via OBS*). One box pops up for subs, gifted subs, bits, Super Chats and memberships, Rumble rants, TikTok gifts, and raids (Twitch raids, Kick hosts) from every platform, with a short chime. **Test alert** in ⚙ shows one. Change the alert's colors (border and glow, background and its opacity, name, amount, message text), the text size, the platform logo's size (or hide it) and a max width in ⚙ → Alerts, with a live preview; Save updates the box in OBS straight away. Long names and big donation messages wrap onto more lines inside the max width. You can also upload a background picture (PNG, JPG, GIF or WebP, up to 10 MB, kept in `ez-chat\images`) set to Fill, Fit or Stretch; it sits under the background color, so lower the opacity to show more of it. Under **Image or GIF**, upload an image, GIF or WebM/MP4 video (played muted, up to 25 MB) for every alert and/or one per event type, choose where the text goes (below, beside, above or on top of the image), set the image size, and untick *Show the box* for just the image and text like a classic alert. Under **Sounds**, each event type (new subs and memberships; gifted subs and TikTok gifts; bits, Super Chats and rants; raids) can play the EZ chime, your own MP3/WAV/OGG (up to 5 MB, kept in `ez-chat\sounds`), or nothing, and has its own **Test** button. URL options: `?duration=10` (seconds on screen), `?sound=0` (no chime), `?volume=0.3`, `?platforms=twitch,tiktok`.
 
 The **?** button in the panel shows this guide inside OBS too.
 
@@ -40,6 +41,10 @@ The **?** button in the panel shows this guide inside OBS too.
   - `fade=N` hides messages after N seconds (`0` = never)
   - `platforms=twitch,kick` shows only those platforms
   - `size=24` sets the font size in px
+- **Alerts:** add an OBS **Browser** source with `http://127.0.0.1:17770/alerts`. Shows one pop-up at a time for subs, gifts, bits, Super Chats, rants and raids (only new ones: reloading the source doesn't replay old alerts).
+  - `duration=N` seconds each alert stays up (default 7)
+  - `sound=0` no chime, `volume=0.3` quieter chime
+  - `platforms=twitch,kick` only those platforms
 
 `ez-chat.exe` is a small local server (it only listens on `127.0.0.1`). The EZGG Live shortcut runs `ez-chat.exe --launch-obs`, which starts OBS and quits when OBS closes. If you start `obs64.exe` directly, the dock will be blank until EZ Chat is running.
 

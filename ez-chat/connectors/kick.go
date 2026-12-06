@@ -111,6 +111,14 @@ func (k *Kick) Run(ctx context.Context, out chat.Sink) error {
 			if m, ok := kickMessage(env.Data, slug); ok {
 				out.Emit(m)
 			}
+		case `App\Events\StreamHostEvent`:
+			if m, ok := kickHostEvent(env.Data, slug); ok {
+				out.Emit(m)
+			}
+		case `App\Events\SubscriptionEvent`, `App\Events\GiftedSubscriptionsEvent`:
+			if m, ok := kickSubEvent(env.Event, env.Data, slug); ok {
+				out.Emit(m)
+			}
 		}
 	}
 }
@@ -178,6 +186,71 @@ func kickMessage(data, channel string) (chat.Message, bool) {
 			m.Badges = append(m.Badges, "verified")
 		}
 	}
+	return m, true
+}
+
+// kickSubEvent turns Kick's subscription events into a "sub" line (and an alert).
+func kickSubEvent(event, data, channel string) (chat.Message, bool) {
+	var e struct {
+		Username        string   `json:"username"`
+		Months          int      `json:"months"`
+		GifterUsername  string   `json:"gifter_username"`
+		GiftedUsernames []string `json:"gifted_usernames"`
+	}
+	if json.Unmarshal([]byte(data), &e) != nil {
+		return chat.Message{}, false
+	}
+	m := chat.Message{Kind: "sub", Channel: channel, Time: time.Now()}
+	if strings.HasSuffix(event, "GiftedSubscriptionsEvent") {
+		n := len(e.GiftedUsernames)
+		if n == 0 {
+			return m, false
+		}
+		m.User = e.GifterUsername
+		if m.User == "" {
+			m.User = "Anonymous"
+		}
+		text := "gifted a sub to " + e.GiftedUsernames[0] + "!"
+		if n > 1 {
+			text = fmt.Sprintf("gifted %d subs!", n)
+		}
+		m.Parts = chat.TextParts(text)
+		m.Alert = "gift"
+		m.ID = fmt.Sprintf("gift-%s-%d-%d", m.User, n, m.Time.UnixNano())
+		return m, true
+	}
+	if e.Username == "" {
+		return m, false
+	}
+	m.User = e.Username
+	text := "subscribed!"
+	if e.Months > 1 {
+		text = fmt.Sprintf("subscribed for %d months!", e.Months)
+	}
+	m.Parts = chat.TextParts(text)
+	m.ID = fmt.Sprintf("sub-%s-%d", m.User, m.Time.UnixNano())
+	return m, true
+}
+
+// kickHostEvent is Kick's raid: another channel sending its viewers over.
+func kickHostEvent(data, channel string) (chat.Message, bool) {
+	var e struct {
+		HostUsername    string `json:"host_username"`
+		NumberViewers   int    `json:"number_viewers"`
+		OptionalMessage string `json:"optional_message"`
+	}
+	if json.Unmarshal([]byte(data), &e) != nil || e.HostUsername == "" {
+		return chat.Message{}, false
+	}
+	m := chat.Message{Kind: "system", Alert: "raid", Channel: channel, User: e.HostUsername, Time: time.Now(),
+		Parts: chat.TextParts("is raiding the channel!")}
+	if e.NumberViewers > 0 {
+		m.Amount = fmt.Sprintf("%d viewers", e.NumberViewers)
+	}
+	if msg := strings.TrimSpace(e.OptionalMessage); msg != "" {
+		m.Parts = chat.TextParts("is raiding the channel! " + msg)
+	}
+	m.ID = fmt.Sprintf("raid-%s-%d", m.User, m.Time.UnixNano())
 	return m, true
 }
 

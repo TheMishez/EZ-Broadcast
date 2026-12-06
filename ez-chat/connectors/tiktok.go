@@ -487,6 +487,7 @@ func tiktokMessage(raw tiktokRaw, channel string) (m chat.Message, ok, end bool)
 			count = 1
 		}
 		m.Kind = "sub" // highlighted card, like subs and super chats
+		m.Alert = "gift"
 		m.User = user(f.msg(7))
 		text := "sent " + name
 		if count > 1 {

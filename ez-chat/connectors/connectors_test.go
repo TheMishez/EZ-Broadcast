@@ -207,3 +207,52 @@ func TestRazoChannelName(t *testing.T) {
 		}
 	}
 }
+
+func TestKickSubEvents(t *testing.T) {
+	m, ok := kickSubEvent(`App\Events\SubscriptionEvent`, `{"chatroom_id":1,"username":"ana","months":3}`, "ez")
+	if !ok || m.Kind != "sub" || m.User != "ana" || m.Parts[0].Text != "subscribed for 3 months!" {
+		t.Fatalf("sub: %+v %v", m, ok)
+	}
+	m, ok = kickSubEvent(`App\Events\GiftedSubscriptionsEvent`, `{"chatroom_id":1,"gifted_usernames":["a","b","c"],"gifter_username":"bo"}`, "ez")
+	if !ok || m.User != "bo" || m.Parts[0].Text != "gifted 3 subs!" {
+		t.Fatalf("gift: %+v %v", m, ok)
+	}
+	m, ok = kickSubEvent(`App\Events\GiftedSubscriptionsEvent`, `{"gifted_usernames":["a"],"gifter_username":"bo"}`, "ez")
+	if !ok || m.Parts[0].Text != "gifted a sub to a!" {
+		t.Fatalf("single gift: %+v", m)
+	}
+	if _, ok := kickSubEvent(`App\Events\SubscriptionEvent`, `{}`, "ez"); ok {
+		t.Fatal("empty sub event should be ignored")
+	}
+}
+
+func TestTwitchGiftAlerts(t *testing.T) {
+	mystery := parseIRC(`@msg-id=submysterygift;system-msg=bo\sis\sgifting\s5\ssubs!;display-name=bo :tmi.twitch.tv USERNOTICE #ez`)
+	m, ok := twitchMessage(mystery, "ez")
+	if !ok || m.Alert != "gift" {
+		t.Fatalf("mystery gift: %+v", m)
+	}
+	one := parseIRC(`@msg-id=subgift;msg-param-community-gift-id=123;system-msg=bo\sgifted\sa\ssub\sto\sa!;display-name=bo :tmi.twitch.tv USERNOTICE #ez`)
+	if m, _ := twitchMessage(one, "ez"); m.Alert != "none" {
+		t.Fatalf("each recipient of a mystery gift shouldn't alert again: %q", m.Alert)
+	}
+	single := parseIRC(`@msg-id=subgift;system-msg=bo\sgifted\sa\ssub\sto\sa!;display-name=bo :tmi.twitch.tv USERNOTICE #ez`)
+	if m, _ := twitchMessage(single, "ez"); m.Alert != "gift" {
+		t.Fatalf("single gift: %q", m.Alert)
+	}
+}
+
+func TestRaidAlerts(t *testing.T) {
+	raid := parseIRC(`@msg-id=raid;msg-param-viewerCount=42;system-msg=42\sraiders\sfrom\sbo\shave\sjoined!;display-name=bo :tmi.twitch.tv USERNOTICE #ez`)
+	m, ok := twitchMessage(raid, "ez")
+	if !ok || m.Alert != "raid" || m.Amount != "42 viewers" || m.User != "bo" {
+		t.Fatalf("twitch raid: %+v", m)
+	}
+	m, ok = kickHostEvent(`{"chatroom_id":1,"optional_message":"gg","number_viewers":17,"host_username":"cy"}`, "ez")
+	if !ok || m.Alert != "raid" || m.User != "cy" || m.Amount != "17 viewers" || m.Parts[0].Text != "is raiding the channel! gg" {
+		t.Fatalf("kick host: %+v", m)
+	}
+	if _, ok := kickHostEvent(`{}`, "ez"); ok {
+		t.Fatal("empty host event should be ignored")
+	}
+}

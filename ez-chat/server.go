@@ -10,16 +10,22 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/TheMishez/EZ-Broadcast/ez-chat/chat"
 )
 
-// newServer serves the dock (/), the overlay (/overlay), the live event stream
-// (/events) and the settings API (/api/config).
+// newServer serves the dock (/), the overlay (/overlay), the alerts box
+// (/alerts), the live event stream (/events) and the settings API (/api/…).
 func newServer(app *App, web fs.FS, port int) http.Handler {
 	mux := http.NewServeMux()
 	files := http.FileServer(http.FS(web))
 
 	mux.HandleFunc("/overlay", func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = "/overlay.html"
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/alerts", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/alerts.html"
 		files.ServeHTTP(w, r)
 	})
 	mux.Handle("/", files)
@@ -46,6 +52,10 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 				return
 			}
 		}
+		// Everything after this is new: the alerts page only pops up for those.
+		if !enc(chat.Event{Type: "live"}) {
+			return
+		}
 		fl.Flush()
 		keepalive := time.NewTicker(25 * time.Second)
 		defer keepalive.Stop()
@@ -63,6 +73,41 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 				fl.Flush()
 			}
 		}
+	})
+
+	// The alert box's look, with defaults filled in (no secrets, unlike /api/config).
+	mux.HandleFunc("/api/alert-style", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(app.alertStyleReply())
+	})
+
+	addSoundRoutes(mux, app)
+	addImageRoutes(mux, app)
+
+	// The settings page's "Test" buttons: one fake alert of the given type
+	// (?event=sub|gift|donation|raid), not kept in chat history.
+	mux.HandleFunc("/api/test-alert", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			http.Error(w, "method not allowed", 405)
+			return
+		}
+		m := chat.Message{ID: fmt.Sprintf("test-%d", time.Now().UnixNano()), Platform: "twitch", Kind: "donation",
+			Channel: "test", User: "EZGGco", Color: "#fbc50d", Amount: "$5.00", Alert: "donation",
+			Parts: chat.TextParts("This is a test alert from EZ Chat!"), Time: time.Now()}
+		switch r.URL.Query().Get("event") {
+		case "sub":
+			m.Platform, m.Kind, m.Amount, m.Alert = "kick", "sub", "", "sub"
+			m.Parts = chat.TextParts("subscribed for 3 months! (test)")
+		case "gift":
+			m.Platform, m.Kind, m.Amount, m.Alert = "tiktok", "sub", "", "gift"
+			m.Parts = chat.TextParts("sent Rose ×5 (test)")
+		case "raid":
+			m.Kind, m.Amount, m.Alert = "system", "42 viewers", "raid"
+			m.Parts = chat.TextParts("is raiding the channel! (test)")
+		}
+		app.hub.Broadcast(chat.Event{Type: "test-alert", Message: &m})
+		w.WriteHeader(204)
 	})
 
 	mux.HandleFunc("/api/config", func(w http.ResponseWriter, r *http.Request) {
@@ -83,6 +128,8 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 				return
 			}
 			app.apply(cfg)
+			// Open alert boxes reload their style (and anything else that reads settings).
+			app.hub.Broadcast(chat.Event{Type: "settings"})
 			w.WriteHeader(204)
 		default:
 			http.Error(w, "method not allowed", 405)

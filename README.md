@@ -20,8 +20,11 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Advanced Masks | ✅ | Rounded-corner or circle webcams and shaped crops, no mask images |
 | Shaderfilter | optional | Big library of shader effects (CRT, glitch, color looks) |
 | Replay Source | optional | Instant replays of the last few seconds, shown in a scene |
+| Downstream Keyer | ✅ | Keeps a webcam, logo or overlay on top of every scene, so you set it up once |
+| Waveform | optional | Audio visualizer for just chatting and music scenes |
+| Input Overlay | optional | Shows your keyboard and mouse presses on stream (FPS games). Presets (the key/mouse images) are on its [releases page](https://github.com/univrsal/input-overlay/releases) |
 
-Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, and a transparent on-stream overlay. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
+Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (subs, bits, Super Chats, rants, TikTok gifts, raids) with your own image or GIF per event, text layout, colors, sizes and sounds. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
 
 Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppression), so we don't ship extra plugins for those.
 
