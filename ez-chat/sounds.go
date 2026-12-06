@@ -124,5 +124,6 @@ func (a *App) alertStyleReply() AlertStyle {
 	if _, _, mod, ok := a.alertImage(); ok {
 		st.BackgroundFile = mod
 	}
+	st.MediaFiles = a.mediaFiles()
 	return st
 }

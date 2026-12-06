@@ -75,6 +75,12 @@ type AlertStyle struct {
 	// How an uploaded background picture fills the card: "cover" (default),
 	// "contain" or "stretch". The picture itself is images/alert-background.*.
 	ImageFit string `json:"imageFit"`
+	// Where the text goes next to the alert's image or GIF: "above" the text
+	// (image on top, the default), "beside" (image on the left), "below" or
+	// "over" (text on top of the image).
+	Layout    string `json:"layout"`
+	MediaSize *int   `json:"mediaSize"` // tallest the image gets, in px
+	Box       *bool  `json:"box"`       // show the card (background, border, glow); default true
 	// Sound per alert type (see alertEvents): "chime", "custom" (an uploaded
 	// file in sounds/) or "none". Missing = chime.
 	Sounds map[string]string `json:"sounds,omitempty"`
@@ -83,6 +89,8 @@ type AlertStyle struct {
 	SoundFiles map[string]int64 `json:"soundFiles,omitempty"`
 	// Only in replies: the background picture's modification time, if there is one.
 	BackgroundFile int64 `json:"backgroundFile,omitempty"`
+	// Only in replies: which alert types have their own image/GIF/video ("all" = any type).
+	MediaFiles map[string]MediaFile `json:"mediaFiles,omitempty"`
 }
 
 // The alert types that can each have their own sound.
@@ -120,6 +128,15 @@ func (a AlertStyle) withDefaults() AlertStyle {
 	if out.Width != nil && *out.Width > 0 && *out.Width < 200 {
 		*out.Width = 200
 	}
+	out.MediaSize = between(a.MediaSize, 40, 1080, 200)
+	switch a.Layout {
+	case "beside", "below", "over":
+		out.Layout = a.Layout
+	default:
+		out.Layout = "above"
+	}
+	box := a.Box == nil || *a.Box
+	out.Box = &box
 	switch a.ImageFit {
 	case "contain", "stretch":
 		out.ImageFit = a.ImageFit

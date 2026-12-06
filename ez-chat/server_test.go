@@ -258,3 +258,49 @@ func TestAlertImageUploadServeAndRemove(t *testing.T) {
 		t.Fatalf("after remove: %d", rec.Code)
 	}
 }
+
+func TestAlertMediaPerEvent(t *testing.T) {
+	h := testServer(t)
+	do := func(method, path string, body []byte) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewReader(body))
+		req.Host = "127.0.0.1:17770"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	gif := append([]byte("GIF89a"), make([]byte, 32)...)
+	webm := append([]byte{0x1A, 0x45, 0xDF, 0xA3}, make([]byte, 32)...)
+	if rec := do("POST", "/api/alert-media/nope", gif); rec.Code != 404 {
+		t.Fatalf("unknown event: %d", rec.Code)
+	}
+	if rec := do("POST", "/api/alert-media/all", []byte("<html>")); rec.Code != 415 {
+		t.Fatalf("non-media upload: %d", rec.Code)
+	}
+	if rec := do("POST", "/api/alert-image", webm); rec.Code != 415 {
+		t.Fatalf("a video as the background picture: %d", rec.Code)
+	}
+	if rec := do("POST", "/api/alert-media/all", gif); rec.Code != 204 {
+		t.Fatalf("upload gif: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do("POST", "/api/alert-media/raid", webm); rec.Code != 204 {
+		t.Fatalf("upload webm: %d %s", rec.Code, rec.Body)
+	}
+	if ct := do("GET", "/alert-media/raid", nil).Header().Get("Content-Type"); ct != "video/webm" {
+		t.Fatalf("raid media type: %q", ct)
+	}
+	body := do("GET", "/api/alert-style", nil).Body.String()
+	if !strings.Contains(body, `"all":{"mod":`) || !strings.Contains(body, `"video":true`) || strings.Contains(body, `"sub":{"mod"`) {
+		t.Fatalf("mediaFiles: %s", body)
+	}
+	do("DELETE", "/api/alert-media/raid", nil)
+	if rec := do("GET", "/alert-media/raid", nil); rec.Code != 404 {
+		t.Fatalf("after remove: %d", rec.Code)
+	}
+	if d := (AlertStyle{}).withDefaults(); d.Layout != "above" || *d.MediaSize != 200 || !*d.Box {
+		t.Fatalf("media defaults: %+v", d)
+	}
+	off, tiny := false, 5
+	if v := (AlertStyle{Layout: "over", Box: &off, MediaSize: &tiny}).withDefaults(); v.Layout != "over" || *v.Box || *v.MediaSize != 200 {
+		t.Fatalf("media settings: %+v", v)
+	}
+}

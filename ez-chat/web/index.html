@@ -108,6 +108,52 @@
         </div>
         <span class="wide sound-file hint small" id="alert-img-status"></span>
       </div>
+      <h3 class="sub-label">Image or GIF</h3>
+      <div class="alert-style" id="alert-media-style">
+        <label class="wide">Text goes
+          <select id="alert-layout">
+            <option value="above">Below the image</option>
+            <option value="beside">Beside the image</option>
+            <option value="below">Above the image</option>
+            <option value="over">On top of the image</option>
+          </select></label>
+        <label class="wide range">Image size <span id="alert-media-size-val"></span>
+          <input type="range" name="alerts.mediaSize" min="40" max="600" step="10"></label>
+        <label class="check wide"><input type="checkbox" id="alert-box" checked> Show the box (background, border and glow)</label>
+      </div>
+      <div class="sounds" id="alert-media">
+        <div class="sound-row media-row" data-event="all">
+          <span class="sound-label">Every alert</span>
+          <button class="btn small" data-upload>Upload</button><button class="btn small ghost" data-remove>Remove</button>
+          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/webm,video/mp4" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+        <div class="sound-row media-row" data-event="sub">
+          <span class="sound-label">New subs &amp; memberships</span>
+          <button class="btn small" data-upload>Upload</button><button class="btn small ghost" data-remove>Remove</button>
+          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/webm,video/mp4" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+        <div class="sound-row media-row" data-event="gift">
+          <span class="sound-label">Gifted subs &amp; TikTok gifts</span>
+          <button class="btn small" data-upload>Upload</button><button class="btn small ghost" data-remove>Remove</button>
+          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/webm,video/mp4" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+        <div class="sound-row media-row" data-event="donation">
+          <span class="sound-label">Bits, Super Chats &amp; rants</span>
+          <button class="btn small" data-upload>Upload</button><button class="btn small ghost" data-remove>Remove</button>
+          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/webm,video/mp4" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+        <div class="sound-row media-row" data-event="raid">
+          <span class="sound-label">Raids (Twitch raids, Kick hosts)</span>
+          <button class="btn small" data-upload>Upload</button><button class="btn small ghost" data-remove>Remove</button>
+          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/webm,video/mp4" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+      </div>
+      <p class="hint small">PNG, JPG, GIF, WebP, or a WebM/MP4 video (played muted), up to 25 MB. Uploads show in OBS straight away. Untick <b>Show the box</b> for just the image and text, like a classic alert.</p>
       <div class="alert-preview" id="alert-preview"></div>
       <p class="hint small">Long names and big donation messages wrap onto more lines. Lower <b>Max width</b> or <b>Text size</b> if they still take up too much room. The picture sits under the background color: turn <b>Background opacity</b> down to show more of it.</p>
       <div class="empty-actions left"><button class="btn ghost" id="alert-reset">Reset to EZ look</button></div>
@@ -216,7 +262,7 @@
       <ol class="steps">
         <li>Open <b>⚙</b> and click <b>Copy</b> next to the alerts URL.</li>
         <li>In OBS, add a <b>Browser</b> source (e.g. 800 × 300), paste the URL and tick <b>Control audio via OBS</b> so you can set the chime's volume.</li>
-        <li>Click <b>Test alert</b> in ⚙ to see it. Change its colors, text size, logo size, width and background picture right there too (there's a live preview), pick a sound for each kind of event (or upload your own), then click <b>Save</b>.</li>
+        <li>Click <b>Test alert</b> in ⚙ to see it. Change its image or GIF, where the text goes, colors, sizes and background picture right there too (there's a live preview), pick a sound for each kind of event (or upload your own), then click <b>Save</b>.</li>
       </ol>
       <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants, TikTok gifts, and Twitch raids and Kick hosts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
     </div>

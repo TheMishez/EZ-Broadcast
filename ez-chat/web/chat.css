@@ -194,6 +194,18 @@ body.alerts { background: transparent; overflow: hidden; }
 .alert.out { opacity: 0; transform: translateY(-16px) scale(.96); transition: opacity .5s ease, transform .5s ease; }
 .alert .pill { width: calc(2.6em * var(--alert-logo, 1)); height: calc(2.6em * var(--alert-logo, 1)); font-size: .6em; flex: none; }
 .alert.no-logo .pill { display: none; }
+.alert-main { display: flex; align-items: center; gap: .7em; min-width: 0; }
+.alert.no-box { background: none; border-color: transparent; box-shadow: none; }
+/* An alert image/GIF/video, and where the text goes around it. */
+.alert-media { display: flex; justify-content: center; flex: none; max-width: 100%; }
+.alert-media img, .alert-media video { display: block; height: var(--alert-media, 200px); width: auto; max-width: 100%; object-fit: contain; }
+.alert.layout-above, .alert.layout-below { flex-direction: column; text-align: center; }
+.alert.layout-below .alert-media { order: 2; }
+.alert.layout-above .alert-head, .alert.layout-below .alert-head, .alert.layout-over .alert-head { justify-content: center; }
+.alert.layout-beside .alert-media { max-width: 45%; }
+.alert.layout-over { display: grid; place-items: center; }
+.alert.layout-over > * { grid-area: 1 / 1; }
+.alert.layout-over .alert-main { text-align: center; padding: .4em; z-index: 1; text-shadow: 0 2px 6px #000, 0 0 2px #000; }
 .alert-body { min-width: 0; }
 .alert-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .alert-head .user { font-weight: 800; font-size: 1.15em; min-width: 0; overflow-wrap: anywhere; }
@@ -225,5 +237,6 @@ body.alerts { background: transparent; overflow: hidden; }
 .sound-row select { background: var(--bg-inset); border: 1px solid var(--line); color: var(--text);
   border-radius: var(--radius-sm); padding: 6px 8px; font: 13px var(--font); min-width: 0; }
 .sound-row .sound-file { grid-column: 1 / -1; margin: 0; }
+.media-row { grid-template-columns: auto auto 1fr; }
 .sound-row .sound-file.err { color: #ff6b6b; }
 .btn.small { padding: 5px 10px; font-size: 12px; }

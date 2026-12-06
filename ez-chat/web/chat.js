@@ -235,6 +235,7 @@
       const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
       fillSounds(cfg.alerts, st.soundFiles);
       showImage(st.backgroundFile);
+      showMedia(st.mediaFiles);
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
@@ -253,7 +254,7 @@
     };
     // ---- alert colors: form <-> live preview ----
     const styleBox = document.getElementById("alert-style");
-    const field = (k) => styleBox.querySelector(`[name="alerts.${k}"]`);
+    const field = (k) => document.querySelector(`[name="alerts.${k}"]`);
     const nameOwn = document.getElementById("alert-name-own");
     const opacityVal = document.getElementById("alert-opacity-val");
     const sizeVal = document.getElementById("alert-size-val");
@@ -262,6 +263,10 @@
     const imgFit = document.getElementById("alert-img-fit");
     const imgStatus = document.getElementById("alert-img-status");
     let bgFile = 0;
+    let mediaFiles = {};
+    const layoutSel = document.getElementById("alert-layout");
+    const boxOn = document.getElementById("alert-box");
+    const mediaSizeVal = document.getElementById("alert-media-size-val");
     const preview = document.getElementById("alert-preview");
     const sample = { platform: "twitch", user: "aimgod_99", color: "#ff4500", amount: "$5.00",
       parts: [{ type: "text", text: "keep the CS2 grind going!" }] };
@@ -270,7 +275,8 @@
         text: field("text").value, name: nameOwn.checked ? "" : field("name").value,
         opacity: parseInt(field("opacity").value, 10), size: parseInt(field("size").value, 10),
         logo: parseInt(field("logo").value, 10), width: parseInt(field("width").value, 10),
-        imageFit: imgFit.value, backgroundFile: bgFile };
+        imageFit: imgFit.value, backgroundFile: bgFile, layout: layoutSel.value, box: boxOn.checked,
+        mediaSize: parseInt(field("mediaSize").value, 10), mediaFiles };
     }
     function updatePreview() {
       const st = applyAlertStyle(preview, formStyle(), PREVIEW_SCALE);
@@ -281,20 +287,68 @@
       widthVal.textContent = st.width ? st.width + " px" : "Fit the source";
       imgFit.disabled = !bgFile;
       document.getElementById("alert-img-remove").disabled = !bgFile;
-      const card = alertCard(sample, st.name, st.logo === 0);
+      mediaSizeVal.textContent = st.mediaSize + " px";
+      const card = alertCard(sample, st, "donation");
       card.classList.add("in");
       preview.replaceChildren(card);
     }
     function fillAlertForm(saved) {
       const st = alertStyle(saved);
-      for (const k of ["accent", "background", "amount", "text", "opacity", "size", "logo", "width"]) field(k).value = st[k];
+      for (const k of ["accent", "background", "amount", "text", "opacity", "size", "logo", "width", "mediaSize"]) field(k).value = st[k];
       imgFit.value = st.imageFit;
+      layoutSel.value = st.layout;
+      boxOn.checked = st.box;
       nameOwn.checked = !st.name;
       field("name").value = st.name || "#ffffff";
       updatePreview();
     }
     styleBox.addEventListener("input", updatePreview);
+    document.getElementById("alert-media-style").addEventListener("input", updatePreview);
     imgFit.onchange = updatePreview;
+    layoutSel.onchange = updatePreview;
+
+    // ---- alert images/GIFs, one per type (saved as soon as they're uploaded) ----
+    const mediaRows = [...document.querySelectorAll("#alert-media .sound-row")];
+    function showMedia(files) {
+      mediaFiles = files || {};
+      for (const row of mediaRows) {
+        const ev = row.dataset.event, label = row.querySelector("[data-file]");
+        label.classList.remove("err");
+        label.textContent = mediaFiles[ev] ? (mediaFiles[ev].video ? "Video uploaded ✓" : "Image uploaded ✓")
+          : ev === "all" ? "None: just the text" : "Uses the one for every alert";
+        row.querySelector("[data-remove]").disabled = !mediaFiles[ev];
+      }
+      updatePreview();
+    }
+    for (const row of mediaRows) {
+      const ev = row.dataset.event;
+      const picker = row.querySelector("input[type=file]");
+      const label = row.querySelector("[data-file]");
+      row.querySelector("[data-upload]").onclick = () => picker.click();
+      picker.onchange = async () => {
+        const f = picker.files[0];
+        picker.value = "";
+        if (!f) return;
+        label.classList.remove("err");
+        label.textContent = "Uploading " + f.name + "…";
+        const res = await fetch(`/api/alert-media/${ev}`, { method: "POST", body: f }).catch(() => null);
+        if (res && res.ok) {
+          showMedia({ ...mediaFiles, [ev]: { mod: Date.now(), video: /^video\//.test(f.type) } });
+          label.textContent = f.name + " ✓";
+        } else {
+          label.classList.add("err");
+          label.textContent = res ? (await res.text()).trim() : "Upload failed";
+        }
+      };
+      row.querySelector("[data-remove]").onclick = async () => {
+        const res = await fetch(`/api/alert-media/${ev}`, { method: "DELETE" }).catch(() => null);
+        if (res && res.ok) {
+          const next = { ...mediaFiles };
+          delete next[ev];
+          showMedia(next);
+        }
+      };
+    }
     // The picture is saved (and shown in OBS) as soon as it's uploaded or removed.
     function showImage(file, msg, err) {
       bgFile = file || 0;
@@ -376,12 +430,14 @@
       const cfg = {};
       inputs.forEach((i) => {
         const v = i.value.trim();
-        if (/^alerts\.(opacity|size|logo|width)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
+        if (/^alerts\.(opacity|size|logo|width|mediaSize)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
         else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
         else set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
       });
       set(cfg, "alerts.sounds", soundModes());
       set(cfg, "alerts.imageFit", imgFit.value);
+      set(cfg, "alerts.layout", layoutSel.value);
+      set(cfg, "alerts.box", boxOn.checked);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
@@ -428,8 +484,10 @@
 
   // ------------------------------------------------------------------ alert style
   const ALERT_DEFAULTS = { accent: "#fbc50d", background: "#0e0e0e", opacity: 92, name: "", amount: "#fbc50d", text: "#f4f4f4",
-    size: 26, logo: 100, width: 0, imageFit: "cover", backgroundFile: 0 };
-  const ALERT_RANGES = { opacity: [0, 100], size: [12, 120], logo: [0, 250], width: [0, 3840] };
+    size: 26, logo: 100, width: 0, imageFit: "cover", backgroundFile: 0,
+    layout: "above", mediaSize: 200, box: true, mediaFiles: {} };
+  const ALERT_RANGES = { opacity: [0, 100], size: [12, 120], logo: [0, 250], width: [0, 3840], mediaSize: [40, 1080] };
+  const LAYOUTS = ["above", "beside", "below", "over"];
   const FITS = { cover: "cover", contain: "contain", stretch: "100% 100%" };
   const HEX = /^#[0-9a-f]{6}$/i;
   const PREVIEW_SCALE = 0.55;
@@ -445,6 +503,9 @@
       if (st?.[k] != null && st[k] !== "" && v >= lo && v <= hi) out[k] = v;
     }
     if (FITS[st?.imageFit]) out.imageFit = st.imageFit;
+    if (LAYOUTS.includes(st?.layout)) out.layout = st.layout;
+    if (st?.box === false) out.box = false;
+    if (st?.mediaFiles && typeof st.mediaFiles === "object") out.mediaFiles = st.mediaFiles;
     if (Number(st?.backgroundFile) > 0) out.backgroundFile = Number(st.backgroundFile);
     return out;
   }
@@ -457,6 +518,7 @@
     target.style.setProperty("--alert-maxw", s.width ? s.width * scale + "px" : "100%");
     target.style.setProperty("--alert-img", s.backgroundFile ? `url("/alert-image?v=${s.backgroundFile}")` : "none");
     target.style.setProperty("--alert-fit", FITS[s.imageFit]);
+    target.style.setProperty("--alert-media", s.mediaSize * scale + "px");
     target.style.setProperty("--alert-accent", s.accent);
     target.style.setProperty("--alert-glow", rgba(s.accent, 0.15));
     target.style.setProperty("--alert-bg", rgba(s.background, s.opacity / 100));
@@ -465,9 +527,23 @@
     return s;
   }
 
-  function alertCard(m, nameOverride, logoHidden) {
+  // The image/GIF/video for an alert type: its own, else the "all" one.
+  function alertMedia(st, type) {
+    const f = (st.mediaFiles || {})[type] ? type : (st.mediaFiles || {}).all ? "all" : "";
+    if (!f) return null;
+    return { url: `/alert-media/${f}?v=${st.mediaFiles[f].mod}`, video: !!st.mediaFiles[f].video };
+  }
+
+  // st is an alertStyle(); type picks the alert's image.
+  function alertCard(m, st, type) {
     const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
-    const box = el("div", `alert p-${m.platform}${logoHidden ? " no-logo" : ""}`);
+    const media = alertMedia(st, type);
+    let cls = `alert p-${m.platform}`;
+    if (st.logo === 0) cls += " no-logo";
+    if (!st.box) cls += " no-box";
+    if (media) cls += ` has-media layout-${st.layout}`;
+    const box = el("div", cls);
+    const nameOverride = st.name;
     const logo = el("span", `pill ${m.platform}`, p.letter);
     logo.title = p.name;
     const head = el("div", "alert-head");
@@ -489,7 +565,18 @@
       }
     }
     if (text.childNodes.length) body.append(text);
-    box.append(logo, body);
+    const main = el("div", "alert-main");
+    main.append(logo, body);
+    if (media) {
+      const wrap = el("div", "alert-media");
+      const v = el(media.video ? "video" : "img");
+      if (media.video) Object.assign(v, { autoplay: true, muted: true, loop: true, playsInline: true });
+      else v.alt = "";
+      v.src = media.url;
+      wrap.append(v);
+      box.append(wrap);
+    }
+    box.append(main);
     return box;
   }
 
@@ -554,10 +641,11 @@
       if (showing || !queue.length) return;
       showing = true;
       const m = queue.shift();
-      const box = alertCard(m, style.name, style.logo === 0);
+      const type = m.alert || (m.kind === "donation" ? "donation" : "sub");
+      const box = alertCard(m, style, type);
       stage.append(box);
       requestAnimationFrame(() => box.classList.add("in"));
-      playSound(m.alert || (m.kind === "donation" ? "donation" : "sub"));
+      playSound(type);
       setTimeout(() => {
         box.classList.remove("in");
         box.classList.add("out");

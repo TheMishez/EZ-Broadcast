@@ -24,7 +24,7 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Waveform | optional | Audio visualizer for just chatting and music scenes |
 | Input Overlay | optional | Shows your keyboard and mouse presses on stream (FPS games). Presets (the key/mouse images) are on its [releases page](https://github.com/univrsal/input-overlay/releases) |
 
-Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (subs, bits, Super Chats, rants, TikTok gifts, raids) with your own colors, sizes, background picture and sounds. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
+Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (subs, bits, Super Chats, rants, TikTok gifts, raids) with your own image or GIF per event, text layout, colors, sizes and sounds. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
 
 Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppression), so we don't ship extra plugins for those.
 
