@@ -227,14 +227,15 @@ body.alerts { background: transparent; overflow: hidden; }
 .alert-preview { margin-top: 12px; padding: 14px 10px; border-radius: var(--radius-sm); display: flex; justify-content: center;
   background: repeating-conic-gradient(#1c2430 0 25%, #222c3a 0 50%) 0 0 / 16px 16px; overflow: hidden; }
 .alert-preview .alert { text-shadow: none; }
-.alert-style select { padding: 4px 6px; width: auto; }
+.alert-style select { width: auto; }
+.alert-style select:disabled { opacity: .45; }
 .alert-style .file-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; }
 .alert-preview ~ .hint { margin-top: 10px; }
 .sub-label { margin: 16px 0 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 .sound-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 6px; align-items: center;
   padding: 8px 0; border-top: 1px solid var(--line); }
 .sound-row .sound-label { grid-column: 1 / -1; font-size: 12.5px; color: var(--text); }
-.sound-row select { background: var(--bg-inset); border: 1px solid var(--line); color: var(--text);
+.sound-row select, .alert-style select { background: var(--bg-inset); border: 1px solid var(--line); color: var(--text);
   border-radius: var(--radius-sm); padding: 6px 8px; font: 13px var(--font); min-width: 0; }
 .sound-row .sound-file { grid-column: 1 / -1; margin: 0; }
 .media-row { grid-template-columns: auto auto 1fr; }
