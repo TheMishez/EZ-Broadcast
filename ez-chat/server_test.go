@@ -121,3 +121,31 @@ func TestEventsLiveMarkerAndTestAlert(t *testing.T) {
 		t.Fatalf("test alert must not be kept in history: %d events", len(snap))
 	}
 }
+
+func TestAlertStyleDefaultsAndValidation(t *testing.T) {
+	d := AlertStyle{}.withDefaults()
+	if d.Accent != "#fbc50d" || d.Background != "#0e0e0e" || d.Name != "" || *d.Opacity != 92 {
+		t.Fatalf("defaults: %+v", d)
+	}
+	op, bad := 40, 150
+	s := AlertStyle{Accent: "#FF0000", Background: "red;}body{x", Name: "#00ff00", Opacity: &op}.withDefaults()
+	if s.Accent != "#ff0000" || s.Background != "#0e0e0e" || s.Name != "#00ff00" || *s.Opacity != 40 {
+		t.Fatalf("custom: %+v", s)
+	}
+	if v := (AlertStyle{Opacity: &bad}).withDefaults(); *v.Opacity != 92 {
+		t.Fatalf("opacity out of range should fall back: %d", *v.Opacity)
+	}
+
+	h := testServer(t)
+	post := httptest.NewRequest("POST", "/api/config", strings.NewReader(`{"alerts":{"accent":"#123456","opacity":0}}`))
+	post.Host = "127.0.0.1:17770"
+	h.ServeHTTP(httptest.NewRecorder(), post)
+	get := httptest.NewRequest("GET", "/api/alert-style", nil)
+	get.Host = "127.0.0.1:17770"
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, get)
+	body := rec.Body.String()
+	if !strings.Contains(body, `"accent":"#123456"`) || !strings.Contains(body, `"opacity":0`) || !strings.Contains(body, `"text":"#f4f4f4"`) {
+		t.Fatalf("alert-style: %s", body)
+	}
+}

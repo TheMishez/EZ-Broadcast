@@ -75,6 +75,13 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 		}
 	})
 
+	// The alert box's look, with defaults filled in (no secrets, unlike /api/config).
+	mux.HandleFunc("/api/alert-style", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(app.config().Alerts.withDefaults())
+	})
+
 	// The settings page's "Test alert" button: one fake alert, not kept in chat history.
 	mux.HandleFunc("/api/test-alert", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
@@ -106,6 +113,8 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 				return
 			}
 			app.apply(cfg)
+			// Open alert boxes reload their style (and anything else that reads settings).
+			app.hub.Broadcast(chat.Event{Type: "settings"})
 			w.WriteHeader(204)
 		default:
 			http.Error(w, "method not allowed", 405)

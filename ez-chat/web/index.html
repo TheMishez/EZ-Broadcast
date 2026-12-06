@@ -79,6 +79,20 @@
         <button class="btn" id="copy-alerts">Copy</button>
         <button class="btn" id="test-alert">Test alert</button>
       </div>
+
+      <div class="alert-style" id="alert-style">
+        <label>Border &amp; glow <input type="color" name="alerts.accent"></label>
+        <label>Background <input type="color" name="alerts.background"></label>
+        <label>Amount <input type="color" name="alerts.amount"></label>
+        <label>Message text <input type="color" name="alerts.text"></label>
+        <label class="check wide"><input type="checkbox" id="alert-name-own" checked> Use each chatter's own name color</label>
+        <label>Name color <input type="color" name="alerts.name"></label>
+        <label class="wide">Background opacity <span id="alert-opacity-val"></span>
+          <input type="range" name="alerts.opacity" min="0" max="100" step="1"></label>
+      </div>
+      <div class="alert-preview" id="alert-preview"></div>
+      <div class="empty-actions left"><button class="btn ghost" id="alert-reset">Reset to EZ colors</button></div>
+      <p class="hint small">Click <b>Save</b> and the alert box in OBS updates straight away.</p>
     </div>
 
     <div class="actions">
@@ -130,7 +144,7 @@
       <ol class="steps">
         <li>Open <b>⚙</b> and click <b>Copy</b> next to the alerts URL.</li>
         <li>In OBS, add a <b>Browser</b> source (e.g. 800 × 300), paste the URL and tick <b>Control audio via OBS</b> so you can set the chime's volume.</li>
-        <li>Click <b>Test alert</b> in ⚙ to see it.</li>
+        <li>Click <b>Test alert</b> in ⚙ to see it. Change its colors right there too (there's a live preview), then click <b>Save</b>.</li>
       </ol>
       <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants and TikTok gifts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
     </div>

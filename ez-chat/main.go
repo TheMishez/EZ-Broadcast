@@ -18,7 +18,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -55,6 +57,43 @@ type Config struct {
 		Channel string `json:"channel"`
 		APIKey  string `json:"apiKey"` // Euler Stream key: TikTok chat needs signing
 	} `json:"tiktok"`
+	Alerts AlertStyle `json:"alerts"`
+}
+
+// AlertStyle is how the alert box looks. Empty fields mean the EZ defaults.
+type AlertStyle struct {
+	Accent     string `json:"accent"`     // border and glow
+	Background string `json:"background"` // card background
+	Opacity    *int   `json:"opacity"`    // background opacity, 0-100
+	Name       string `json:"name"`       // "" = each chatter's own color
+	Amount     string `json:"amount"`
+	Text       string `json:"text"`
+}
+
+var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// withDefaults fills in the EZ look and drops anything that isn't a plain #rrggbb
+// color, so the alerts page never gets CSS it didn't expect.
+func (a AlertStyle) withDefaults() AlertStyle {
+	pick := func(v, def string) string {
+		if hexColor.MatchString(v) {
+			return strings.ToLower(v)
+		}
+		return def
+	}
+	out := AlertStyle{
+		Accent:     pick(a.Accent, "#fbc50d"),
+		Background: pick(a.Background, "#0e0e0e"),
+		Name:       pick(a.Name, ""),
+		Amount:     pick(a.Amount, "#fbc50d"),
+		Text:       pick(a.Text, "#f4f4f4"),
+	}
+	op := 92
+	if a.Opacity != nil && *a.Opacity >= 0 && *a.Opacity <= 100 {
+		op = *a.Opacity
+	}
+	out.Opacity = &op
+	return out
 }
 
 // Every platform EZ Chat knows, in the order the dock lists them.

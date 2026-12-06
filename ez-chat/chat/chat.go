@@ -63,7 +63,7 @@ type Connector interface {
 const historySize = 200
 
 type Event struct {
-	Type    string   `json:"type"` // "message" | "status" | "clear" | "live" | "test-alert"
+	Type    string   `json:"type"` // "message" | "status" | "clear" | "live" | "test-alert" | "settings"
 	Message *Message `json:"message,omitempty"`
 	Status  *Status  `json:"status,omitempty"`
 }

@@ -227,9 +227,11 @@
     async function openSettings() {
       const cfg = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
       inputs.forEach((i) => {
+        if (i.name.startsWith("alerts.")) return;
         const v = get(cfg, i.name);
         i.value = v == null || v === 0 ? "" : v;
       });
+      fillAlertForm(cfg.alerts);
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
@@ -246,6 +248,38 @@
       alertsUrl.select();
       navigator.clipboard?.writeText(alertsUrl.value).catch(() => document.execCommand("copy"));
     };
+    // ---- alert colors: form <-> live preview ----
+    const styleBox = document.getElementById("alert-style");
+    const field = (k) => styleBox.querySelector(`[name="alerts.${k}"]`);
+    const nameOwn = document.getElementById("alert-name-own");
+    const opacityVal = document.getElementById("alert-opacity-val");
+    const preview = document.getElementById("alert-preview");
+    const sample = { platform: "twitch", user: "aimgod_99", color: "#ff4500", amount: "$5.00",
+      parts: [{ type: "text", text: "keep the CS2 grind going!" }] };
+    function formStyle() {
+      return { accent: field("accent").value, background: field("background").value, amount: field("amount").value,
+        text: field("text").value, name: nameOwn.checked ? "" : field("name").value,
+        opacity: parseInt(field("opacity").value, 10) };
+    }
+    function updatePreview() {
+      const st = applyAlertStyle(preview, formStyle());
+      field("name").disabled = nameOwn.checked;
+      opacityVal.textContent = st.opacity + "%";
+      const card = alertCard(sample, st.name);
+      card.classList.add("in");
+      preview.replaceChildren(card);
+    }
+    function fillAlertForm(saved) {
+      const st = alertStyle(saved);
+      for (const k of ["accent", "background", "amount", "text", "opacity"]) field(k).value = st[k];
+      nameOwn.checked = !st.name;
+      field("name").value = st.name || "#ffffff";
+      updatePreview();
+    }
+    styleBox.addEventListener("input", updatePreview);
+    document.getElementById("alert-reset").onclick = () => fillAlertForm(null);
+    fillAlertForm(null);
+
     const testBtn = document.getElementById("test-alert");
     testBtn.onclick = async () => {
       const ok = await fetch("/api/test-alert", { method: "POST" }).then((r) => r.ok).catch(() => false);
@@ -256,7 +290,9 @@
       const cfg = {};
       inputs.forEach((i) => {
         const v = i.value.trim();
-        set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
+        if (i.name === "alerts.opacity") set(cfg, i.name, parseInt(v, 10));
+        else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
+        else set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
       });
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
@@ -298,6 +334,60 @@
     });
   }
 
+
+  // ------------------------------------------------------------------ alert style
+  const ALERT_DEFAULTS = { accent: "#fbc50d", background: "#0e0e0e", opacity: 92, name: "", amount: "#fbc50d", text: "#f4f4f4" };
+  const HEX = /^#[0-9a-f]{6}$/i;
+  function rgba(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function alertStyle(st) {
+    const out = { ...ALERT_DEFAULTS };
+    for (const k of ["accent", "background", "name", "amount", "text"]) if (HEX.test(st?.[k] || "")) out[k] = st[k];
+    const op = Number(st?.opacity);
+    if (st?.opacity != null && op >= 0 && op <= 100) out.opacity = op;
+    return out;
+  }
+  // Puts a style on an element as the CSS variables the .alert rules read.
+  function applyAlertStyle(target, st) {
+    const s = alertStyle(st);
+    target.style.setProperty("--alert-accent", s.accent);
+    target.style.setProperty("--alert-glow", rgba(s.accent, 0.15));
+    target.style.setProperty("--alert-bg", rgba(s.background, s.opacity / 100));
+    target.style.setProperty("--alert-amount", s.amount);
+    target.style.setProperty("--alert-text", s.text);
+    return s;
+  }
+
+  function alertCard(m, nameOverride) {
+    const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
+    const box = el("div", `alert p-${m.platform}`);
+    const logo = el("span", `pill ${m.platform}`, p.letter);
+    logo.title = p.name;
+    const head = el("div", "alert-head");
+    const user = el("span", "user", m.user || "Someone");
+    user.style.color = nameOverride || nameColor(m);
+    head.append(user);
+    if (m.amount) head.append(el("span", "amount", m.amount));
+    const body = el("div", "alert-body");
+    body.append(head);
+    const text = el("div", "alert-text");
+    for (const part of m.parts || []) {
+      if (part.type === "emote" && part.url && safeEmote(part.url)) {
+        const img = el("img", "emote");
+        img.src = part.url;
+        img.alt = part.text || "";
+        text.append(img);
+      } else {
+        text.append(document.createTextNode(part.text || ""));
+      }
+    }
+    if (text.childNodes.length) body.append(text);
+    box.append(logo, body);
+    return box;
+  }
+
   // ------------------------------------------------------------------ alerts
   // One pop-up at a time for subs, gifts, bits, Super Chats, rants and other
   // money events from every platform. Only new events: the server sends a
@@ -314,6 +404,12 @@
     let live = false;
     let showing = false;
     let audio = null;
+    let style = alertStyle(null);
+    function loadStyle() {
+      fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+        .then((st) => { style = applyAlertStyle(document.documentElement, st); }).catch(() => {});
+    }
+    loadStyle();
 
     function chime() {
       if (!sound) return;
@@ -334,38 +430,10 @@
       } catch (_) { /* no audio: show the alert anyway */ }
     }
 
-    function card(m) {
-      const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
-      const box = el("div", `alert p-${m.platform}`);
-      const logo = el("span", `pill ${m.platform}`, p.letter);
-      logo.title = p.name;
-      const head = el("div", "alert-head");
-      const user = el("span", "user", m.user || "Someone");
-      user.style.color = nameColor(m);
-      head.append(user);
-      if (m.amount) head.append(el("span", "amount", m.amount));
-      const body = el("div", "alert-body");
-      body.append(head);
-      const text = el("div", "alert-text");
-      for (const part of m.parts || []) {
-        if (part.type === "emote" && part.url && safeEmote(part.url)) {
-          const img = el("img", "emote");
-          img.src = part.url;
-          img.alt = part.text || "";
-          text.append(img);
-        } else {
-          text.append(document.createTextNode(part.text || ""));
-        }
-      }
-      if (text.childNodes.length) body.append(text);
-      box.append(logo, body);
-      return box;
-    }
-
     function next() {
       if (showing || !queue.length) return;
       showing = true;
-      const box = card(queue.shift());
+      const box = alertCard(queue.shift(), style.name);
       stage.append(box);
       requestAnimationFrame(() => box.classList.add("in"));
       chime();
@@ -387,6 +455,7 @@
 
     const es = connect((ev) => {
       if (ev.type === "live") { live = true; return; }
+      if (ev.type === "settings") { loadStyle(); return; }
       if (ev.type === "test-alert" && ev.message) { add(ev.message); return; }
       if (ev.type !== "message" || !live) return;
       const m = ev.message;
