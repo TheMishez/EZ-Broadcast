@@ -169,3 +169,41 @@ func TestWebSocketFrames(t *testing.T) {
 		}
 	}
 }
+
+func TestRazoChatMessage(t *testing.T) {
+	data := []byte(`{"event":"chat.message","payload":{"id":"m1","body":"hello razo","createdAt":"2026-12-06T10:00:00.000Z","author":{"id":"u1","username":"kikithelion","displayName":"KikiTheLion","nameColor":"#53FC18"},"badges":{"owner":false,"moderator":true,"subscriber":true,"vip":false,"founder":false}}}`)
+	m, ok, known := razoMessage(data, "lesspainlv")
+	if !ok || !known {
+		t.Fatalf("ok=%v known=%v", ok, known)
+	}
+	if m.User != "KikiTheLion" || m.Color != "#53FC18" || m.ID != "m1" || m.Channel != "lesspainlv" || m.Kind != "chat" {
+		t.Fatalf("bad fields: %+v", m)
+	}
+	if strings.Join(m.Badges, ",") != "mod,sub" || m.Parts[0].Text != "hello razo" || m.Time.Year() != 2026 {
+		t.Fatalf("bad badges/parts/time: %+v", m)
+	}
+}
+
+func TestRazoBotAndOtherEvents(t *testing.T) {
+	bot := []byte(`{"event":"chat.message","payload":{"id":"b1","body":"beesbhive checked in! Streak: 1 day +10 Points","system":"razo-bot","createdAt":1765015200000,"badges":{"bot":true}}}`)
+	m, ok, _ := razoMessage(bot, "x")
+	if !ok || m.Kind != "system" || m.User != "RAZO" || m.Time.Year() != 2025 {
+		t.Fatalf("bot: ok=%v %+v", ok, m)
+	}
+	if _, ok, known := razoMessage([]byte(`{"event":"chat.deleted","payload":{"messageId":"m1"}}`), "x"); ok || !known {
+		t.Fatalf("deleted: ok=%v known=%v", ok, known)
+	}
+	if _, ok, known := razoMessage([]byte(`{"something":"else"}`), "x"); ok || known {
+		t.Fatalf("unknown: ok=%v known=%v", ok, known)
+	}
+}
+
+func TestRazoChannelName(t *testing.T) {
+	for in, want := range map[string]string{
+		"lesspainlv": "lesspainlv", "https://razo.tv/watch/LessPainLV": "lesspainlv", "@lesspainlv": "lesspainlv", " razo.tv/lesspainlv/ ": "lesspainlv",
+	} {
+		if got := razoChannelName(in); got != want {
+			t.Errorf("%q -> %q, want %q", in, got, want)
+		}
+	}
+}

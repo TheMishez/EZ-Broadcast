@@ -1,6 +1,6 @@
 # EZ Chat
 
-Twitch, Kick, YouTube and Rumble chat in one place, for EZGG Live.
+Twitch, Kick, YouTube, Rumble and Razo chat in one place, for EZGG Live.
 
 ## Setting up EZ Chat
 
@@ -13,6 +13,7 @@ Twitch, Kick, YouTube and Rumble chat in one place, for EZGG Live.
    - **Kick:** your channel name (from your Kick URL)
    - **YouTube:** your `@handle`
    - **Rumble:** your private API link from [rumble.com/account/livestream-api](https://rumble.com/account/livestream-api). Create a key there and copy the whole URL.
+   - **Razo:** your channel name (from your Razo URL, `razo.tv/watch/yourname`)
 5. **Click Save.** A status chip appears per platform: **yellow** = connected, **pulsing** = connecting or waiting for you to go live, **red** = problem (hover it for details).
 6. **Optional, chat on stream:** in ⚙, copy the overlay URL, then in OBS add a **Browser** source with that URL (e.g. 400 × 600).
 
@@ -26,6 +27,7 @@ The **?** button in the panel shows this guide inside OBS too.
 | YouTube says "waiting" | Normal. It connects once your stream is live. |
 | Kick won't connect | ⚙ → Advanced → enter your Kick chatroom ID. |
 | Rumble is a few seconds behind | Normal. Rumble's API is checked every 3 seconds. |
+| Razo shows red | Razo has no official chat API yet. EZ Chat reads the same live feed razo.tv's own player uses, so a change on Razo's side can break it until EZ Chat is updated. The error is in `ez-chat.log`. |
 
 ## How it works
 

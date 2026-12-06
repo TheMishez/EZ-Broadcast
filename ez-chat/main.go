@@ -48,6 +48,9 @@ type Config struct {
 	Rumble struct {
 		APIURL string `json:"apiUrl"`
 	} `json:"rumble"`
+	Razo struct {
+		Channel string `json:"channel"`
+	} `json:"razo"`
 }
 
 func (c *Config) connectors() []chat.Connector {
@@ -63,6 +66,9 @@ func (c *Config) connectors() []chat.Connector {
 	}
 	if c.Rumble.APIURL != "" {
 		list = append(list, &connectors.Rumble{APIURL: c.Rumble.APIURL})
+	}
+	if c.Razo.Channel != "" {
+		list = append(list, &connectors.Razo{Channel: c.Razo.Channel})
 	}
 	return list
 }
@@ -91,7 +97,7 @@ func (a *App) apply(cfg Config) {
 		active[c.Platform()] = true
 		go chat.Supervise(ctx, a.hub, c)
 	}
-	for _, p := range []string{"twitch", "kick", "youtube", "rumble"} {
+	for _, p := range []string{"twitch", "kick", "youtube", "rumble", "razo"} {
 		if !active[p] {
 			a.hub.SetStatus(chat.Status{Platform: p, State: "off"})
 		}
@@ -138,7 +144,7 @@ func main() {
 
 	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
 	if *demo {
-		for _, p := range []string{"twitch", "kick", "youtube", "rumble"} {
+		for _, p := range []string{"twitch", "kick", "youtube", "rumble", "razo"} {
 			go chat.Supervise(context.Background(), app.hub, &connectors.Demo{Name: p})
 		}
 	} else {

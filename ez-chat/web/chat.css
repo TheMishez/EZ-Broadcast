@@ -19,6 +19,7 @@
   --kick: #53fc18;
   --youtube: #ff0033;
   --rumble: #85c742;
+  --razo: #fa0c8d;
   --font: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
   --radius: 10px;
   --radius-sm: 8px;
@@ -61,6 +62,7 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .statuses.tiny .status.kick { border-color: var(--kick); }
 .statuses.tiny .status.youtube { border-color: var(--youtube); }
 .statuses.tiny .status.rumble { border-color: var(--rumble); }
+.statuses.tiny .status.razo { border-color: var(--razo); }
 .bar.no-title .brand-name { display: none; }
 .bar.wrap .statuses { flex-wrap: wrap; row-gap: 4px; }
 .icon-btn { flex: none; font-weight: 700; background: var(--btn); border: 1px solid var(--btn-line); color: var(--muted);
@@ -94,6 +96,7 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .pill.kick { background: var(--kick); color: #000; }
 .pill.youtube { background: var(--youtube); }
 .pill.rumble { background: var(--rumble); color: #000; }
+.pill.razo { background: var(--razo); }
 
 .empty { margin: 24px 4px; padding: 20px 16px; text-align: center; color: var(--muted);
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
