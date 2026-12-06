@@ -15,6 +15,11 @@ EZGG Live (formerly EZ Broadcast) is an installer bundle by EZGGco. It is **base
   - Source Record — https://github.com/exeldro/obs-source-record
   - Audio Monitor — https://github.com/exeldro/obs-audio-monitor
   - Background Removal — https://github.com/locaal-ai/obs-backgroundremoval
+  - Stroke Glow Shadow — https://github.com/FiniteSingularity/obs-stroke-glow-shadow
+  - Composite Blur — https://github.com/FiniteSingularity/obs-composite-blur
+  - Advanced Masks — https://github.com/FiniteSingularity/obs-advanced-masks
+  - Shaderfilter — https://github.com/exeldro/obs-shaderfilter
+  - Replay Source — https://github.com/exeldro/obs-replay-source
 
 The exact version of every component in a release is listed in `plugins.lock.json` in the EZGG Live repository, and the corresponding source code is available at the links above for those versions.
 

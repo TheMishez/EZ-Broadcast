@@ -15,6 +15,11 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Source Record | optional | Record gameplay separately from the full stream |
 | Audio Monitor | optional | Per-source audio monitoring |
 | Background Removal | optional | Webcam background removal without a green screen |
+| Stroke Glow Shadow | ✅ | Outlines, glows and drop shadows on webcams, images and text |
+| Composite Blur | ✅ | Good-looking blurs, like a blurred gameplay background behind your camera |
+| Advanced Masks | ✅ | Rounded-corner or circle webcams and shaped crops, no mask images |
+| Shaderfilter | optional | Big library of shader effects (CRT, glitch, color looks) |
+| Replay Source | optional | Instant replays of the last few seconds, shown in a scene |
 
 Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble and Razo chat merged into one dock inside OBS, and a transparent on-stream overlay. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
 
