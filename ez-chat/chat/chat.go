@@ -19,7 +19,7 @@ type Part struct {
 // Message is what every connector produces, whatever the platform.
 type Message struct {
 	ID       string    `json:"id"`
-	Platform string    `json:"platform"` // twitch | kick | youtube | rumble
+	Platform string    `json:"platform"` // twitch | kick | youtube | rumble | razo
 	Kind     string    `json:"kind"`     // chat | sub | donation | system
 	Channel  string    `json:"channel"`
 	User     string    `json:"user"`

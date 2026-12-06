@@ -32,7 +32,7 @@ if (-not $Update -and -not (Test-Path $LockPath)) {
 }
 $Lock = if (Test-Path $LockPath) { Get-Content $LockPath -Raw | ConvertFrom-Json } else { $null }
 
-$Headers = @{ 'User-Agent' = 'ez-broadcast-build'; 'Accept' = 'application/vnd.github+json' }
+$Headers = @{ 'User-Agent' = 'ezgg-live-build'; 'Accept' = 'application/vnd.github+json' }
 if ($env:GITHUB_TOKEN) { $Headers['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
 
 function Resolve-Release($repo, $tag, $assetRegex) {
@@ -53,7 +53,7 @@ function Get-Download($entry, $expectedSha) {
   $file = Join-Path $Cache $entry.asset
   if (-not (Test-Path $file)) {
     Write-Host "  downloading $($entry.asset)"
-    Invoke-WebRequest -Uri $entry.url -OutFile $file -Headers @{ 'User-Agent' = 'ez-broadcast-build' }
+    Invoke-WebRequest -Uri $entry.url -OutFile $file -Headers @{ 'User-Agent' = 'ezgg-live-build' }
   }
   $sha = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
   if ($expectedSha -and $sha -ne $expectedSha) {
@@ -97,7 +97,15 @@ function Stage-Plugin($dir, $stage) {
   if ($mods.Count -gt 0) {
     foreach ($m in $mods) {
       $modDir = $m.Parent.Parent
-      $dst = Join-Path $out $modDir.Name
+      # OBS only loads plugins\<name>\<name>.dll, so the folder must be named after the
+      # plugin DLL, which isn't always the zip's folder name (Advanced Masks ships
+      # advmasks\bin\64bit\obs-advanced-masks.dll).
+      $dlls = @(Get-ChildItem $m.FullName -Filter '*.dll')
+      $main = $dlls | Where-Object { $_.BaseName -eq $modDir.Name } | Select-Object -First 1
+      if (-not $main -and $dlls.Count -eq 1) { $main = $dlls[0] }
+      if (-not $main) { $main = $dlls | Where-Object { $_.BaseName -like "*$($modDir.Name)*" } | Select-Object -First 1 }
+      if (-not $main) { throw "$($modDir.Name): can't tell which of [$(($dlls | ForEach-Object Name) -join ', ')] is the plugin" }
+      $dst = Join-Path $out $main.BaseName
       Copy-Into $m.FullName $dst
       $data = Join-Path $modDir.FullName 'data'
       if (Test-Path $data) { Copy-Into $data (Join-Path $dst 'data') }
@@ -205,4 +213,8 @@ foreach ($p in $Manifest.plugins) {
   Get-ChildItem $base -Recurse -File -Filter '*.dll' | ForEach-Object {
     Write-Host ("  [{0}] {1}" -f $p.id, $_.FullName.Substring($base.Length + 1))
   }
+  # Every plugin needs plugins\<name>\<name>.dll or OBS silently skips it
+  $mods = @(Get-ChildItem (Join-Path $base 'plugins') -Directory)
+  $ok = @($mods | Where-Object { Test-Path (Join-Path $_.FullName "$($_.Name).dll") })
+  if ($ok.Count -eq 0) { throw "$($p.name): no plugins\<name>\<name>.dll after staging; OBS wouldn't load it" }
 }

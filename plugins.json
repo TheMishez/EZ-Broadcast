@@ -1,5 +1,5 @@
 {
-  "$comment": "What EZ Broadcast bundles. 'tag' can be 'latest' or a release tag. Run scripts/fetch.ps1 -Update to resolve and write plugins.lock.json, then commit the lock. 'asset' is a regex matched against release asset names (Windows .zip only).",
+  "$comment": "What EZGG Live bundles. 'tag' can be 'latest' or a release tag. Run scripts/fetch.ps1 -Update to resolve and write plugins.lock.json, then commit the lock. 'asset' is a regex matched against release asset names (Windows .zip only).",
   "obs": {
     "repo": "obsproject/obs-studio",
     "tag": "latest",
@@ -65,6 +65,51 @@
       "name": "Background Removal",
       "description": "AI webcam background removal, no green screen",
       "repo": "locaal-ai/obs-backgroundremoval",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": false
+    },
+    {
+      "id": "strokeglow",
+      "name": "Stroke Glow Shadow",
+      "description": "Outlines, glows and drop shadows on webcams, images and text",
+      "repo": "FiniteSingularity/obs-stroke-glow-shadow",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": true
+    },
+    {
+      "id": "compositeblur",
+      "name": "Composite Blur",
+      "description": "High-quality blurs, e.g. a blurred gameplay background behind your camera",
+      "repo": "FiniteSingularity/obs-composite-blur",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": true
+    },
+    {
+      "id": "advmasks",
+      "name": "Advanced Masks",
+      "description": "Rounded-corner and circle webcams and shaped crops, no mask images needed",
+      "repo": "FiniteSingularity/obs-advanced-masks",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": true
+    },
+    {
+      "id": "shaderfilter",
+      "name": "Shaderfilter",
+      "description": "Library of shader effects (CRT, glitch, color looks) for tinkerers",
+      "repo": "exeldro/obs-shaderfilter",
+      "tag": "latest",
+      "asset": "(?i)windows.*\\.zip$",
+      "default": false
+    },
+    {
+      "id": "replaysource",
+      "name": "Replay Source",
+      "description": "Instant replays of the last few seconds, shown in a scene",
+      "repo": "exeldro/obs-replay-source",
       "tag": "latest",
       "asset": "(?i)windows.*\\.zip$",
       "default": false

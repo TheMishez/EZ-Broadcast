@@ -47,6 +47,36 @@
       "asset": "obs-backgroundremoval-1.4.1-windows-x64.zip",
       "url": "https://github.com/royshil/obs-backgroundremoval/releases/download/1.4.1/obs-backgroundremoval-1.4.1-windows-x64.zip",
       "sha256": "7f9c0118c348111bf384c71e23fd056fd26e999bce90132d91db3017c6fa1b94"
+    },
+    "strokeglow": {
+      "tag": "v1.6.1",
+      "asset": "obs-stroke-glow-shadow-1.6.1-windows-legacy-x64.zip",
+      "url": "https://github.com/FiniteSingularity/obs-stroke-glow-shadow/releases/download/v1.6.1/obs-stroke-glow-shadow-1.6.1-windows-legacy-x64.zip",
+      "sha256": "bf1dfb6e6e9c5e7c0fdae5244192083319b16dff43dc5b9305a65535c7d08f8e"
+    },
+    "compositeblur": {
+      "tag": "v1.6.1",
+      "asset": "obs-composite-blur-1.6.1-windows-legacy-x64.zip",
+      "url": "https://github.com/FiniteSingularity/obs-composite-blur/releases/download/v1.6.1/obs-composite-blur-1.6.1-windows-legacy-x64.zip",
+      "sha256": "a8f2ada2a6223e4c0f28cc1add72892a90a1049c01de9c792970e5c6596d8dc9"
+    },
+    "advmasks": {
+      "tag": "v1.6.1",
+      "asset": "obs-advanced-masks-1.6.1-windows-legacy-x64.zip",
+      "url": "https://github.com/FiniteSingularity/obs-advanced-masks/releases/download/v1.6.1/obs-advanced-masks-1.6.1-windows-legacy-x64.zip",
+      "sha256": "d26d862f099524ac5d5a5c1be5c43e9d89de2f30588ea5ab548bc3da2da9ee22"
+    },
+    "shaderfilter": {
+      "tag": "2.6.1",
+      "asset": "obs-shaderfilter-2.6.1-windows.zip",
+      "url": "https://github.com/exeldro/obs-shaderfilter/releases/download/2.6.1/obs-shaderfilter-2.6.1-windows.zip",
+      "sha256": "bdb5af0c8d6afb9b488a0dd4235a26786c221fb01d9082786e51aceb0deae37d"
+    },
+    "replaysource": {
+      "tag": "1.8.2",
+      "asset": "replay-source-1.8.2-windows.zip",
+      "url": "https://github.com/exeldro/obs-replay-source/releases/download/1.8.2/replay-source-1.8.2-windows.zip",
+      "sha256": "7c1d3a740a77d89be5177ffde7028e04991dc6a3d1e43de2d47b15ecaaa492a4"
     }
   }
 }

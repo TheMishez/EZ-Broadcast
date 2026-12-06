@@ -1,11 +1,11 @@
 # EZ Chat
 
-Twitch, Kick, YouTube and Rumble chat in one place, for EZ Broadcast.
+Twitch, Kick, YouTube, Rumble and Razo chat in one place, for EZGG Live.
 
 ## Setting up EZ Chat
 
-1. **Install EZ Broadcast** with **EZ Chat** ticked (it is by default).
-2. **Open EZ Broadcast from its shortcut** (Start menu or desktop). The shortcut starts EZ Chat and then OBS. If you open `obs64.exe` directly, the chat panel stays blank.
+1. **Install EZGG Live** with **EZ Chat** ticked (it is by default).
+2. **Open EZGG Live from its shortcut** (Start menu or desktop). The shortcut starts EZ Chat and then OBS. If you open `obs64.exe` directly, the chat panel stays blank.
 3. **Show the panel:** in OBS, open the **Docks** menu and tick **EZ Chat**. Drag it wherever you like.
    - Not listed? Go to **Docks → Custom Browser Docks**, add one named `EZ Chat` with URL `http://127.0.0.1:17770/`, and click Apply.
 4. **Add your channels:** click **⚙** in the panel and fill in the platforms you stream to (leave the rest blank):
@@ -13,6 +13,7 @@ Twitch, Kick, YouTube and Rumble chat in one place, for EZ Broadcast.
    - **Kick:** your channel name (from your Kick URL)
    - **YouTube:** your `@handle`
    - **Rumble:** your private API link from [rumble.com/account/livestream-api](https://rumble.com/account/livestream-api). Create a key there and copy the whole URL.
+   - **Razo:** your channel name (from your Razo URL, `razo.tv/watch/yourname`)
 5. **Click Save.** A status chip appears per platform: **yellow** = connected, **pulsing** = connecting or waiting for you to go live, **red** = problem (hover it for details).
 6. **Optional, chat on stream:** in ⚙, copy the overlay URL, then in OBS add a **Browser** source with that URL (e.g. 400 × 600).
 
@@ -22,10 +23,12 @@ The **?** button in the panel shows this guide inside OBS too.
 
 | Problem | Fix |
 |---|---|
-| Panel is blank / "can't connect" | Close OBS and reopen it from the EZ Broadcast shortcut. |
+| Panel is blank / "can't connect" | Close EZGG Live and reopen it from its shortcut. |
+| Panel is white or garbled (but works in a web browser) | Windows *Settings → System → Display → Graphics* → EZGG Live → turn **Optimizations for windowed games** off, then restart EZGG Live. The installer does this for you unless you'd already set a graphics preference for EZGG Live. |
 | YouTube says "waiting" | Normal. It connects once your stream is live. |
 | Kick won't connect | ⚙ → Advanced → enter your Kick chatroom ID. |
 | Rumble is a few seconds behind | Normal. Rumble's API is checked every 3 seconds. |
+| Razo shows red | Razo has no official chat API yet. EZ Chat reads the same live feed razo.tv's own player uses, so a change on Razo's side can break it until EZ Chat is updated. The error is in `ez-chat.log`. |
 
 ## How it works
 
@@ -35,7 +38,7 @@ The **?** button in the panel shows this guide inside OBS too.
   - `platforms=twitch,kick` shows only those platforms
   - `size=24` sets the font size in px
 
-`ez-chat.exe` is a small local server (it only listens on `127.0.0.1`). The EZ Broadcast shortcut runs `ez-chat.exe --launch-obs`, which starts OBS and quits when OBS closes. If you start `obs64.exe` directly, the dock will be blank until EZ Chat is running.
+`ez-chat.exe` is a small local server (it only listens on `127.0.0.1`). The EZGG Live shortcut runs `ez-chat.exe --launch-obs`, which starts OBS and quits when OBS closes. If you start `obs64.exe` directly, the dock will be blank until EZ Chat is running.
 
 Settings are stored in `ez-chat.json` next to the exe. The Rumble API URL contains a private key and never leaves this PC.
 

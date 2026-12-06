@@ -7,6 +7,7 @@
     kick: { letter: "K", name: "Kick" },
     youtube: { letter: "Y", name: "YouTube" },
     rumble: { letter: "R", name: "Rumble" },
+    razo: { letter: "Z", name: "Razo" },
   };
   const MAX_MESSAGES = 300;
 
@@ -112,7 +113,7 @@
         box.append(el("div", "title", "Connected"), el("div", null, "Waiting for chat messages…"));
       } else {
         box.append(el("div", "title", "No chats connected"),
-          el("div", null, "Get Twitch, Kick, YouTube and Rumble chat here in 3 steps:"));
+          el("div", null, "Get Twitch, Kick, YouTube, Rumble and Razo chat here in 3 steps:"));
         const steps = el("ol", "steps");
         [
           ["Click ", "Set up chat", " below (or the ⚙ button)."],

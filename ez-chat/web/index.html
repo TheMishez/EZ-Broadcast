@@ -40,6 +40,10 @@
           <input name="rumble.apiUrl" type="password" placeholder="https://rumble.com/-livestream-api/get-data?key=…" autocomplete="off"></span></label>
       <p class="hint small">Your Rumble URL contains a private key. It's only stored on this PC.</p>
 
+      <label class="row"><span class="pill razo">Z</span>
+        <span class="field"><span>Razo channel</span>
+          <input name="razo.channel" placeholder="yourname" autocomplete="off"></span></label>
+
       <details>
         <summary>Advanced</summary>
         <label class="row"><span class="pill kick">K</span>
@@ -76,6 +80,7 @@
             <li><span class="pill rumble">R</span> <b>Rumble</b>: your private API link. Get it at
               <a href="https://rumble.com/account/livestream-api" target="_blank" rel="noopener">rumble.com/account/livestream-api</a>,
               click to create a key, then copy the whole URL.</li>
+            <li><span class="pill razo">Z</span> <b>Razo</b>: your channel name from your Razo URL, e.g. <code>razo.tv/watch/<b>yourname</b></code></li>
           </ul>
         </li>
         <li>Click <b>Save</b>. Each platform shows a status chip at the top:
@@ -100,7 +105,7 @@
     <div class="card">
       <h2 class="label">If something's not working</h2>
       <ul class="faq">
-        <li><b>This panel is blank or says it can't connect:</b> open EZ Broadcast from its shortcut (Start menu or desktop), not <code>obs64.exe</code>. The shortcut starts EZ Chat too.</li>
+        <li><b>This panel is blank or says it can't connect:</b> open EZGG Live from its shortcut (Start menu or desktop), not <code>obs64.exe</code>. The shortcut starts EZ Chat too.</li>
         <li><b>YouTube says "waiting":</b> normal. It connects automatically once your stream is live.</li>
         <li><b>Kick won't connect:</b> open <b>⚙ → Advanced</b> and enter your Kick chatroom ID.</li>
         <li><b>Rumble messages are a few seconds behind:</b> normal. Rumble's API is checked every 3 seconds.</li>

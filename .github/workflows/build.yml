@@ -16,6 +16,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Downloads (OBS, plugins, Qt, OBS headers, rcedit) only change with the lock file
+      - uses: actions/cache@v4
+        with:
+          path: build/cache
+          key: downloads-${{ hashFiles('plugins.lock.json') }}
+
+      - name: Version
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0-dev' }
+          "APP_VERSION=$v" >> $env:GITHUB_ENV
+
       - name: Fetch OBS + plugins (from plugins.lock.json)
         shell: pwsh
         env:
@@ -41,6 +53,22 @@ jobs:
             git push
           }
 
+      # MSVC + Windows SDK on PATH (cl, lib, dumpbin, rc, cvtres, signtool) for scripts/brand.ps1
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: EZGG Live branding (brand plugin, obs64.exe icon + name, EZ Chat icon)
+        shell: pwsh
+        run: ./scripts/brand.ps1 -AppVersion $env:APP_VERSION
+
+      # The patched exe on its own, so its icon / name resources can be checked without installing
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obs64-patched
+          path: build/obs/bin/64bit/obs64.exe
+          retention-days: 7
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: ez-chat/go.mod
@@ -64,12 +92,11 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0-dev' }
-          iscc /DAppVersion=$v installer\ez-broadcast.iss
+          iscc /DAppVersion=$env:APP_VERSION installer\ezgg-live.iss
 
       - uses: actions/upload-artifact@v4
         with:
-          name: EZ-Broadcast-Setup
+          name: EZGG-Live-Setup
           path: dist/*.exe
 
       - name: Publish release
