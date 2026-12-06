@@ -44,6 +44,11 @@ func (k *Kick) Run(ctx context.Context, out chat.Sink) error {
 			return fmt.Errorf("couldn't look up chatroom for %q (%v) — paste the chatroom ID in settings", slug, err)
 		}
 	}
+	if slug != "" {
+		vctx, stopViewers := context.WithCancel(ctx)
+		defer stopViewers()
+		pollViewers(vctx, out, kickViewers(slug))
+	}
 	key := k.PusherKey
 	if key == "" {
 		key = defaultKickPusherKey
@@ -216,6 +221,7 @@ func kickSubEvent(event, data, channel string) (chat.Message, bool) {
 		}
 		m.Parts = chat.TextParts(text)
 		m.Alert = "gift"
+		m.Count = n
 		m.ID = fmt.Sprintf("gift-%s-%d-%d", m.User, n, m.Time.UnixNano())
 		return m, true
 	}

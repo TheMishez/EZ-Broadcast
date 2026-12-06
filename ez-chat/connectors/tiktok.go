@@ -335,6 +335,12 @@ func (t *TikTok) Run(ctx context.Context, out chat.Sink) error {
 	ended := false
 	handle := func(fr tiktokFetch) {
 		for _, raw := range fr.messages {
+			if raw.method == "WebcastRoomUserSeqMessage" {
+				if f, err := pbParse(raw.payload); err == nil {
+					reportViewers(out, int(f.uint(3)))
+				}
+				continue
+			}
 			m, ok, end := tiktokMessage(raw, name)
 			if ok {
 				out.Emit(m)

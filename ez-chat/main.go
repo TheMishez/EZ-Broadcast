@@ -11,6 +11,7 @@ import (
 	"embed"
 	"errors"
 	"flag"
+	"fmt"
 	"io/fs"
 	"log"
 	"net"
@@ -59,6 +60,11 @@ type Config struct {
 		APIKey  string `json:"apiKey"` // Euler Stream key: TikTok chat needs signing
 	} `json:"tiktok"`
 	Alerts AlertStyle `json:"alerts"`
+	Goals  struct {
+		Subs      GoalConfig `json:"subs"`
+		Donations GoalConfig `json:"donations"`
+	} `json:"goals"`
+	Screens ScreensConfig `json:"screens"`
 }
 
 // AlertStyle is how the alert box looks. Empty fields mean the EZ defaults.
@@ -190,6 +196,15 @@ func (c *Config) connectors() []chat.Connector {
 type App struct {
 	hub     *chat.Hub
 	cfgPath string
+	updates updater
+
+	goalMu   sync.Mutex
+	progress map[string]float64 // goal type -> amount so far (saved in goals.json)
+
+	setup *setupState // the setup wizard; nil in tests that don't need it
+
+	eventMu sync.Mutex
+	events  []chat.Message // recent alerts (subs, gifts, donations, raids), oldest first
 
 	mu     sync.Mutex
 	cfg    Config
@@ -200,6 +215,8 @@ type App struct {
 // save that only changes the alert look doesn't drop every connection.
 func sameSources(a, b Config) bool {
 	a.Alerts, b.Alerts = AlertStyle{}, AlertStyle{}
+	a.Goals = b.Goals // goals and screens don't change which chats to connect to
+	a.Screens = b.Screens
 	a.Port, b.Port = 0, 0
 	return reflect.DeepEqual(a, b)
 }
@@ -268,6 +285,14 @@ func main() {
 	}
 
 	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
+	app.setup = &setupState{dir: dir, obsDir: filepath.Join(dir, "..", "config", "obs-studio"), done: make(chan struct{})}
+	// First launch with nothing set up yet: the setup wizard opens before OBS.
+	app.setup.first = *launchOBS && app.setup.needsFirstSetup()
+	app.loadGoals()
+	app.hub.OnPublish = func(m chat.Message) {
+		app.countGoal(m)
+		app.recordEvent(m)
+	}
 	if *demo {
 		for _, p := range platforms {
 			go chat.Supervise(context.Background(), app.hub, &connectors.Demo{Name: p})
@@ -275,6 +300,8 @@ func main() {
 	} else {
 		app.apply(cfg)
 	}
+
+	go app.updates.loop(context.Background())
 
 	web, _ := fs.Sub(webFS, "web")
 	srv := &http.Server{Handler: newServer(app, web, cfg.Port), ReadHeaderTimeout: 10 * time.Second}
@@ -286,8 +313,24 @@ func main() {
 	log.Printf("EZ Chat on http://127.0.0.1:%d", cfg.Port)
 
 	if *launchOBS {
-		runOBS(dir, *obsPath)
-		return // OBS closed: shut down with it
+		if app.setup.first {
+			if err := openBrowser(fmt.Sprintf("http://127.0.0.1:%d/setup", cfg.Port)); err == nil {
+				select { // finished or skipped; don't hold OBS back forever
+				case <-app.setup.done:
+				case <-time.After(20 * time.Minute):
+				}
+			}
+			app.setup.mu.Lock()
+			app.setup.first = false
+			app.setup.mu.Unlock()
+		}
+		if !obsRunning() {
+			runOBS(dir, *obsPath)
+		} else {
+			waitForOBSGone()
+		}
+		applyPendingSetup(app.setup) // setup saved while OBS was open
+		return                       // OBS closed: shut down with it
 	}
 	select {}
 }

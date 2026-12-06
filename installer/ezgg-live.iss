@@ -50,6 +50,9 @@ Source: "{#BuildDir}\obs\*"; DestDir: "{app}"; Components: core; Flags: recurses
 Source: "..\config\portable_mode.txt"; DestDir: "{app}"; Components: core; Flags: ignoreversion
 ; Default EZ config — only written on first install so updates never wipe a user's setup
 Source: "..\config\obs-studio\*"; DestDir: "{app}\config\obs-studio"; Excludes: "themes\*"; Components: core; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall
+; Existing installs keep their scenes; the ready-made EZ scenes come in as a second
+; scene collection, "EZGG Live Ready" (Scene Collection menu), renamed in [Code]
+Source: "..\config\obs-studio\basic\scenes\EZGG_Live.json"; DestDir: "{app}\config\obs-studio\basic\scenes"; DestName: "EZGG_Live_Ready.json"; Components: core; Check: HadScenes; Flags: onlyifdoesntexist uninsneveruninstall
 ; EZ theme: always updated, so theme fixes reach existing installs
 Source: "..\config\obs-studio\themes\*"; DestDir: "{app}\config\obs-studio\themes"; Components: core; Flags: ignoreversion
 Source: "..\branding\ezgg-live.ico"; DestDir: "{app}"; Components: core; Flags: ignoreversion
@@ -108,6 +111,36 @@ Type: filesandordirs; Name: "{app}\overlays"
 [Code]
 var
   FreshAlertImages: Boolean;
+  ScenesExisted: Boolean;
+
+// An earlier install already has an EZGG Live scene collection (which is never overwritten).
+function HadScenes: Boolean;
+begin
+  Result := ScenesExisted;
+end;
+
+function ScenesDir: String;
+begin
+  Result := ExpandConstant('{app}\config\obs-studio\basic\scenes\');
+end;
+
+// Gives the ready-made copy its own name in OBS's Scene Collection menu.
+procedure NameReadyScenes;
+var
+  F: String;
+  S: AnsiString;
+  P: Integer;
+begin
+  F := ScenesDir + 'EZGG_Live_Ready.json';
+  if not LoadStringFromFile(F, S) then
+    Exit;
+  P := Pos('"name": "EZGG Live",', S);
+  if P = 0 then
+    Exit;
+  Delete(S, P, Length('"name": "EZGG Live",'));
+  Insert('"name": "EZGG Live Ready",', S, P);
+  SaveStringToFile(F, S, False);
+end;
 
 // The images folder doesn't exist until EZ Chat (or this installer) puts an alert image in it.
 function NoAlertImagesYet: Boolean;
@@ -161,16 +194,14 @@ begin
   Result := True;
 end;
 
-// Adds the EZ stingers to the EZGG Live scene collection, and makes EZ Stinger the
+// Adds the EZ stingers to a scene collection file, and makes EZ Stinger the
 // current transition the first time if the user was still on the default Fade.
-procedure AddStingers;
+procedure AddStingers(const F: String);
 var
-  F: String;
   S: AnsiString;
   Changed: Boolean;
   P: Integer;
 begin
-  F := ExpandConstant('{app}\config\obs-studio\basic\scenes\EZGG_Live.json');
   if not LoadStringFromFile(F, S) then
     Exit;
   Changed := AddTransition(S, 'EZ Shatter', 'ez-shatter.webm', 600);
@@ -191,7 +222,18 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
+  begin
     FreshAlertImages := not DirExists(ExpandConstant('{app}\ez-chat\images'));
-  if (CurStep = ssPostInstall) and WizardIsComponentSelected('overlays') then
-    AddStingers;
+    ScenesExisted := FileExists(ScenesDir + 'EZGG_Live.json');
+  end;
+  if CurStep = ssPostInstall then
+  begin
+    if ScenesExisted then
+      NameReadyScenes;
+    if WizardIsComponentSelected('overlays') then
+    begin
+      AddStingers(ScenesDir + 'EZGG_Live.json');
+      AddStingers(ScenesDir + 'EZGG_Live_Ready.json');
+    end;
+  end;
 end;

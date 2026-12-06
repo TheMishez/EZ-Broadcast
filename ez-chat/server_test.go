@@ -353,3 +353,38 @@ func TestAlertPack(t *testing.T) {
 		t.Fatalf("the every-alert image should stay: %q", ct)
 	}
 }
+
+func TestHighlight(t *testing.T) {
+	web, _ := fs.Sub(webFS, "web")
+	app := &App{hub: chat.NewHub(), cfgPath: filepath.Join(t.TempDir(), "ez-chat.json")}
+	h := newServer(app, web, 17770)
+	post := func(body string) int {
+		req := httptest.NewRequest("POST", "/api/highlight", strings.NewReader(body))
+		req.Host = "127.0.0.1:17770"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if c := post(`{"message":{"platform":"nope","user":"x"}}`); c != 400 {
+		t.Fatalf("unknown platform: %d", c)
+	}
+	if c := post(`{"message":{"platform":"twitch","id":"1","user":"bob","kind":"chat","alert":"gift","parts":[{"type":"text","text":"hi"}]}}`); c != 204 {
+		t.Fatalf("highlight: %d", c)
+	}
+	snap, _, cancel := app.hub.Subscribe()
+	cancel()
+	last := snap[len(snap)-1]
+	if last.Type != "highlight" || last.Message == nil || last.Message.User != "bob" || last.Message.Alert != "" {
+		t.Fatalf("snapshot should end with the highlight (and no alert): %+v", last)
+	}
+	if c := post(`{}`); c != 204 {
+		t.Fatalf("clear: %d", c)
+	}
+	snap, _, cancel = app.hub.Subscribe()
+	cancel()
+	for _, e := range snap {
+		if e.Type == "highlight" {
+			t.Fatal("cleared highlight still in the snapshot")
+		}
+	}
+}

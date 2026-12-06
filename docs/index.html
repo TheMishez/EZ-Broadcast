@@ -76,6 +76,7 @@
 
   @media (max-width: 860px) { .dl, .grid { grid-template-columns: 1fr; } header nav { display: none; } }
   .shot.dock { max-width: 460px; justify-self: center; }
+  .shot.narrow { max-width: 380px; margin-left: auto; margin-right: auto; }
   .shot img { display: block; width: 100%; height: auto; }
   .alerts-row { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
   .alerts-side { display: grid; gap: 14px; }
@@ -91,7 +92,7 @@
   <div class="wrap">
     <div class="brand"><img src="ezgg-live-logo.png" alt="EZ Live"></div>
     <nav>
-      <a href="#download">Download</a><a href="#features">Features</a><a href="#chat">EZ Chat</a><a href="#overlays">Overlays</a><a href="#install">Install</a>
+      <a href="#download">Download</a><a href="#features">Features</a><a href="#ready">Setup</a><a href="#chat">EZ Chat</a><a href="#overlays">Overlays</a><a href="#install">Install</a>
       <a href="https://github.com/TheMishez/EZ-Broadcast">GitHub</a>
     </nav>
   </div>
@@ -112,7 +113,7 @@
         <h2>EZGG Live</h2>
         <p>OBS Studio, the plugins streamers use most and EZ Chat, set up for you.</p>
         <ul>
-          <li>Multistream to Twitch, YouTube, Kick, Rumble and Razo</li><li>Vertical 9:16 for TikTok, Shorts and Reels at the same time</li><li>EZ Chat: Twitch, Kick, YouTube, Rumble, Razo and TikTok chat in one dock, plus an on stream overlay</li><li>Alerts for subs, gifts, donations and raids, with your own images or GIFs, colors, sizes and sounds</li><li>EZ overlay pack: animated EZGG alerts and two stinger transitions, a wipe and a glass shatter</li><li>Webcam glow, blur, rounded and circle masks</li><li>Scenes, 1080p60 and a replay buffer ready to go</li>
+          <li>Setup page on first launch: paste your stream keys and it picks the encoder, bitrate and resolution for your PC</li><li>Multistream to Twitch, YouTube, Kick, TikTok, Rumble and Razo</li><li>Vertical 9:16 for TikTok, Shorts and Reels at the same time</li><li>EZ Chat: Twitch, Kick, YouTube, Rumble, Razo and TikTok chat in one dock, plus an on stream overlay, total viewers and an events list</li><li>Click a chat message to show it on stream, and sub and donation goal bars across every platform</li><li>Alerts for subs, gifts, donations and raids, with your own images or GIFs, colors, sizes and sounds</li><li>EZ overlay pack: animated EZGG alerts and two stinger transitions, a wipe and a glass shatter</li><li>Webcam glow, blur, rounded and circle masks</li><li>Ready made scenes: Starting Soon, Gameplay, Just Chatting, BRB and Ending, already filled in</li><li>1080p60, a replay buffer and update alerts</li>
         </ul>
         <span class="sp"></span>
         <a class="btn y" id="dl-btn" href="https://github.com/TheMishez/EZ-Broadcast/releases/latest"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Download EZGG Live</a>
@@ -145,8 +146,27 @@
     <div class="group">
       <h3>Set up for you</h3>
       <div class="grid">
-        <div class="feat"><b>Ready made profile</b><span>1080p60 canvas, MKV recording that turns into MP4 on its own, and scenes for Starting Soon, Gameplay, Just Chatting, BRB and Ending.</span></div><div class="feat"><b>Pick your plugins</b><span>The installer lists every plugin with a short note. Tick only the ones you want.</span></div><div class="feat"><b>Leaves your OBS alone</b><span>EZGG Live keeps its settings in its own folder, so an existing OBS install on the same PC isn't touched.</span></div><div class="feat"><b>Live indicator</b><span>The tray icon gets a red dot while you're live or recording, and a pause badge while a recording is paused.</span></div><div class="feat"><b>Optional extras</b><span>Source Record to record gameplay separately from the stream, Audio Monitor for per source monitoring, Input Overlay to show your keyboard, mouse or controller, and Waveform for an audio visualizer.</span></div>
+        <div class="feat"><b>Ready made profile</b><span>1080p60 canvas, MKV recording that turns into MP4 on its own, and a 30 second replay buffer.</span></div><div class="feat"><b>Pick your plugins</b><span>The installer lists every plugin with a short note. Tick only the ones you want.</span></div><div class="feat"><b>Leaves your OBS alone</b><span>EZGG Live keeps its settings in its own folder, so an existing OBS install on the same PC isn't touched.</span></div><div class="feat"><b>Live indicator</b><span>The tray icon gets a red dot while you're live or recording, and a pause badge while a recording is paused.</span></div><div class="feat"><b>Optional extras</b><span>Source Record to record gameplay separately from the stream, Audio Monitor for per source monitoring, Input Overlay to show your keyboard, mouse or controller, and Waveform for an audio visualizer.</span></div>
       </div>
+    </div>
+  </section>
+
+  <section class="more" id="ready">
+    <h2>Ready to stream</h2>
+    <p class="lead">Open EZGG Live for the first time and you're a few clicks from live, with scenes that already look the part.</p>
+    <div class="alerts-row">
+      <div class="shot tall"><img src="screenshots/setup-wizard.jpg" alt="The EZGG Live setup page: tick Twitch, YouTube, Kick, TikTok, Rumble or any RTMP server, paste each stream key, pick the main stream, and the encoder, bitrate, resolution and FPS with an upload speed test" width="720" height="960" loading="lazy"></div>
+      <div class="alerts-side">
+        <div class="shot"><img src="screenshots/scene-gameplay.jpg" alt="The ready-made Gameplay scene: game capture, a webcam in an EZ frame, a sub goal bar, chat on the right and an EZ sub alert" width="1920" height="1080" loading="lazy"></div>
+        <div class="shot"><img src="screenshots/starting-soon.jpg" alt="The EZ Starting Soon screen: EZGGco.com at the top, a countdown, and the streamer's socials at the bottom" width="1920" height="1080" loading="lazy"></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top: 14px">
+      <div class="feat"><b>Setup in two minutes<em class="new">NEW</em></b><span>Tick where you stream and paste your stream keys. EZGG Live sets up multistreaming for you, picks the encoder for your graphics card, and tests your upload to pick the bitrate and resolution.</span></div>
+      <div class="feat"><b>Scenes that are ready<em class="new">NEW</em></b><span>Starting Soon, Gameplay, Just Chatting, BRB and Ending come filled in: game capture, a framed webcam, chat, alerts, goal bars and your mic and desktop audio.</span></div>
+      <div class="feat"><b>EZ screens<em class="new">NEW</em></b><span>Full screen Starting Soon, Be Right Back and Ending screens with EZGGco.com at the top, a countdown that restarts each time you switch to them, and your socials at the bottom. Change the text, countdown and socials in EZ Chat.</span></div>
+      <div class="feat"><b>Webcam frame<em class="new">NEW</em></b><span>An EZ border around your webcam in your alert colors.</span></div>
+      <div class="feat"><b>Update alerts<em class="new">NEW</em></b><span>EZ Chat tells you when a new EZGG Live is out and opens the download in one click.</span></div>
     </div>
   </section>
 
@@ -157,7 +177,12 @@
       <div class="feat"><b>Every chat in one place</b><span>Messages from every platform in one feed, each marked with its platform's logo, in every chatter's own name color, plus subs, mods and VIPs.</span></div>
       <div class="feat"><b>Just your channel names</b><span>Type your channel name for each platform you stream to. No passwords. TikTok just needs your username and a free Euler Stream key. A status dot turns yellow when each chat is connected.</span></div>
       <div class="feat"><b>Chat on stream</b><span>A transparent overlay you add as a Browser source, with fade out time, font size and platform filters.</span></div>
+      <div class="feat"><b>Show a message on stream<em class="new">NEW</em></b><span>Click any chat message in the dock to put it on stream in your alert style. Click it again to hide it.</span></div>
+      <div class="feat"><b>Everyone watching<em class="new">NEW</em></b><span>Viewers on Twitch, Kick, YouTube, Rumble and TikTok added up into one live count at the top of the dock.</span></div>
+      <div class="feat"><b>Events tab<em class="new">NEW</em></b><span>Every sub, gift, donation and raid from every platform in one list, with a Replay button to show any alert again.</span></div>
+      <div class="feat"><b>Goal bars<em class="new">NEW</em></b><span>A sub goal and a donation goal that count every platform at once, and celebrate when you hit them.</span></div>
     </div>
+    <div class="shot narrow" style="margin-top: 14px"><img src="screenshots/events.jpg" alt="The EZ Chat Events tab: 1,608 watching across six platforms, and recent subs and donations with Replay buttons" width="380" height="640" loading="lazy"></div>
     <div class="group">
       <h3>Alerts</h3>
       <div class="alerts-row">
@@ -166,8 +191,8 @@
           <div class="shot"><img src="screenshots/alert-on-stream.jpg" alt="An EZ Chat alert on stream: an image above the donor's name, amount and message, with the Twitch logo" width="1600" height="900" loading="lazy"></div>
           <div class="grid two">
             <div class="feat"><b>Alerts on stream</b><span>One more Browser source for subs, gift subs, donations, TikTok gifts and raids (Twitch raids and Kick hosts) from every platform.</span></div>
-            <div class="feat"><b>Your look<em class="new">NEW</em></b><span>Pick the alert's colors, text size, logo size and max width, so long names and big donation messages still fit. A subtle glow, shine and pop bring it to life. Add your own background picture too, with a live preview as you go.</span></div>
-            <div class="feat"><b>Your images and GIFs<em class="new">NEW</em></b><span>Give every alert, or each kind of alert, its own image, GIF or video. Put the text below, beside, above or on top of it, and hide the box for a classic alert look.</span></div>
+            <div class="feat"><b>Your look</b><span>Pick the alert's colors, text size, logo size and max width, so long names and big donation messages still fit. A subtle glow, shine and pop bring it to life. Add your own background picture too, with a live preview as you go.</span></div>
+            <div class="feat"><b>Your images and GIFs</b><span>Give every alert, or each kind of alert, its own image, GIF or video. Put the text below, beside, above or on top of it, and hide the box for a classic alert look.</span></div>
             <div class="feat"><b>Your sounds</b><span>Upload an MP3, WAV or OGG for each event, or keep the built in chime or no sound. A Test button plays each one on stream.</span></div>
           </div>
         </div>
@@ -184,16 +209,16 @@
       <div class="shot"><img src="screenshots/ez-shatter.gif" alt="The EZ Shatter: an EZGG panel rises, cracks and shatters like glass into the next scene" width="640" height="360" loading="lazy"></div>
     </div>
     <div class="grid" style="margin-top: 14px">
-      <div class="feat"><b>EZ Stinger<em class="new">NEW</em></b><span>A 1080p60 wipe with the EZGG logo and a whoosh, set up as your scene transition for you. Switch scenes and it plays.</span></div>
-      <div class="feat"><b>EZ Shatter<em class="new">NEW</em></b><span>An EZGG panel rises up, cracks from the middle and shatters like glass into your next scene. Pick it in OBS's transition list.</span></div>
-      <div class="feat"><b>Animated alerts<em class="new">NEW</em></b><span>New sub, gifted, donation and raid animations that EZ Chat's alerts use from the start. Upload your own any time, and click <b>Use the EZ overlay pack</b> to go back.</span></div>
+      <div class="feat"><b>EZ Stinger</b><span>A 1080p60 wipe with the EZGG logo and a whoosh, set up as your scene transition for you. Switch scenes and it plays.</span></div>
+      <div class="feat"><b>EZ Shatter</b><span>An EZGG panel rises up, cracks from the middle and shatters like glass into your next scene. Pick it in OBS's transition list.</span></div>
+      <div class="feat"><b>Animated alerts</b><span>New sub, gifted, donation and raid animations that EZ Chat's alerts use from the start. Upload your own any time, and click <b>Use the EZ overlay pack</b> to go back.</span></div>
     </div>
   </section>
 
   <section class="more" id="install">
     <h2>Install in a minute</h2>
     <ol class="steps">
-      <li><b>Download</b> the installer above.</li><li><b>Run the installer</b> and tick the plugins you want. If SmartScreen shows up, click <b>More info → Run anyway</b>.</li><li><b>Open EZGG Live from its shortcut</b>, add your stream keys in the Multiple output dock and your channel names in EZ Chat. Then go live.</li>
+      <li><b>Download</b> the installer above.</li><li><b>Run the installer</b> and tick the plugins you want. If SmartScreen shows up, click <b>More info → Run anyway</b>.</li><li><b>Open EZGG Live from its shortcut.</b> The setup page opens: tick where you stream and paste your stream keys. Then go live.</li>
     </ol>
   </section>
 </main>

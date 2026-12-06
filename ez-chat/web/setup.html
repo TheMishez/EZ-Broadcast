@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EZGG Live setup</title>
+<link rel="stylesheet" href="chat.css">
+</head>
+<body class="setup-page">
+  <main class="setup">
+    <header class="setup-head">
+      <img class="brand-mark" src="ez-mark.png" alt="EZ">
+      <div>
+        <h1>Set up EZGG Live</h1>
+        <p class="hint">Two minutes and you're ready to go live: where you stream, then the best quality your PC and internet can handle.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2 class="label">1. Where do you stream?</h2>
+      <p class="hint">Tick every platform. EZGG Live streams to all of them at once and puts all their chats in EZ Chat.
+        Your stream keys are saved only in OBS's own settings on this PC.</p>
+      <div id="platforms" class="setup-platforms"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="label">2. Quality</h2>
+      <p class="hint" id="gpu">Checking your graphics card…</p>
+      <div class="setup-grid">
+        <label class="field"><span>Encoder</span>
+          <select id="encoder">
+            <option value="nvenc">NVIDIA (NVENC)</option>
+            <option value="amd">AMD (AMF)</option>
+            <option value="qsv">Intel (Quick Sync)</option>
+            <option value="x264">CPU (x264)</option>
+          </select></label>
+        <label class="field"><span>Bitrate (kbps)</span><input id="bitrate" inputmode="numeric" value="6000"></label>
+        <label class="field"><span>Resolution</span>
+          <select id="height"><option value="1080">1080p</option><option value="720">720p</option></select></label>
+        <label class="field"><span>FPS</span>
+          <select id="fps"><option value="60">60</option><option value="30">30</option></select></label>
+      </div>
+      <div class="setup-speed">
+        <button class="btn" id="speed">Test my upload speed</button>
+        <span class="hint small" id="speed-result">Picks the bitrate and resolution for you (takes about 10 seconds).</span>
+      </div>
+    </section>
+
+    <p class="setup-error" id="error" hidden></p>
+    <div class="setup-actions">
+      <button class="btn" id="skip" hidden>Skip for now</button>
+      <button class="btn primary" id="finish">Finish setup</button>
+    </div>
+    <p class="setup-done" id="done" hidden></p>
+  </main>
+  <script src="setup.js"></script>
+</body>
+</html>

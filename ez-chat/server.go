@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,26 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	})
 	mux.HandleFunc("/alerts", func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = "/alerts.html"
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/screen", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/screen.html"
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/setup", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/setup.html"
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/frame", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/frame.html"
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/goal", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/goal.html"
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/highlight", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/highlight.html"
 		files.ServeHTTP(w, r)
 	})
 	mux.Handle("/", files)
@@ -84,6 +105,34 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 
 	addSoundRoutes(mux, app)
 	addImageRoutes(mux, app)
+	addUpdateRoutes(mux, app)
+	addGoalRoutes(mux, app)
+	addEventRoutes(mux, app)
+	addScreenRoutes(mux, app)
+	addSetupRoutes(mux, app)
+
+	// Show a chat message on stream (the dock's click-to-highlight), or hide it.
+	mux.HandleFunc("POST /api/highlight", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Message *chat.Message `json:"message"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&body); err != nil {
+			http.Error(w, "bad request", 400)
+			return
+		}
+		if m := body.Message; m != nil {
+			if !slices.Contains(platforms, m.Platform) {
+				http.Error(w, "unknown platform", 400)
+				return
+			}
+			m.Alert = ""
+			if m.Time.IsZero() {
+				m.Time = time.Now()
+			}
+		}
+		app.hub.SetHighlight(body.Message)
+		w.WriteHeader(204)
+	})
 
 	// The settings page's "Test" buttons: one fake alert of the given type
 	// (?event=sub|gift|donation|raid), not kept in chat history.

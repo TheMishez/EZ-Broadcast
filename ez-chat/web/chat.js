@@ -97,6 +97,8 @@
     const jump = document.getElementById("jump");
     const statusBar = document.getElementById("statuses");
     const settings = document.getElementById("settings");
+    const events = document.getElementById("events");
+    const tabs = document.getElementById("tabs");
     const seen = new Set();
     const statuses = {};
     let anyConfigured = false;
@@ -169,7 +171,103 @@
     if (window.ResizeObserver) new ResizeObserver(fitStatuses).observe(bar);
     else window.addEventListener("resize", fitStatuses);
 
+    // ---- click a message to show it on stream (the Highlight browser source) ----
+    let highlighted = null;
+    const sameMsg = (a, b) => a && b && a.platform === b.platform && (a.id ? a.id === b.id : a.time === b.time && a.user === b.user);
+    function markHighlighted() {
+      for (const row of feed.querySelectorAll(".msg")) row.classList.toggle("highlighted", !!highlighted && sameMsg(highlighted, row.msg));
+    }
+    feed.addEventListener("click", (e) => {
+      const row = e.target.closest(".msg");
+      if (!row || !row.msg || String(window.getSelection())) return; // selecting text isn't a click
+      const off = highlighted && sameMsg(highlighted, row.msg);
+      fetch("/api/highlight", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(off ? {} : { message: row.msg }) }).catch(() => {});
+    });
+
+    // ---- viewers (all platforms) and the Events tab ----
+    const viewersBox = document.getElementById("viewers");
+    const viewersTotal = document.getElementById("viewers-total");
+    const viewerSplit = document.getElementById("viewer-split");
+    const eventList = document.getElementById("event-list");
+    const eventsBadge = document.getElementById("events-badge");
+    const fmtNum = (n) => n.toLocaleString();
+    let viewers = {};
+    let eventItems = [];
+    let unseenEvents = 0;
+    let eventsLoaded = false;
+    function renderViewers() {
+      const keys = Object.keys(PLATFORMS).filter((k) => viewers[k] != null);
+      const total = keys.reduce((t, k) => t + viewers[k], 0);
+      viewersBox.hidden = !keys.length;
+      viewersTotal.textContent = fmtNum(total);
+      viewersBox.title = keys.length
+        ? "Watching now: " + keys.map((k) => `${PLATFORMS[k].name} ${fmtNum(viewers[k])}`).join(" · ")
+        : "";
+      viewerSplit.textContent = "";
+      for (const k of keys) {
+        const chip = el("span", "vchip");
+        chip.append(el("span", `pill ${k}`, PLATFORMS[k].letter), el("b", null, fmtNum(viewers[k])));
+        chip.title = PLATFORMS[k].name;
+        viewerSplit.append(chip);
+      }
+      viewerSplit.hidden = !keys.length;
+    }
+    const EVENT_WORDS = { sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid" };
+    function ago(t) {
+      const s = Math.max(0, (Date.now() - new Date(t)) / 1000);
+      if (s < 60) return "now";
+      if (s < 3600) return Math.floor(s / 60) + "m";
+      return Math.floor(s / 3600) + "h";
+    }
+    function renderEvents() {
+      eventsBadge.hidden = !unseenEvents;
+      eventsBadge.textContent = unseenEvents > 99 ? "99+" : unseenEvents;
+      if (events.hidden) return;
+      eventList.textContent = "";
+      if (!eventItems.length) {
+        eventList.append(el("div", "empty small", "Subs, gifts, donations and raids from every platform show up here."));
+        return;
+      }
+      eventItems.forEach((m, i) => {
+        const row = el("div", `event e-${m.alert}`);
+        const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
+        const pill = el("span", `pill ${m.platform}`, p.letter);
+        pill.title = p.name;
+        const body = el("div", "event-body");
+        const top = el("div", "event-top");
+        top.append(el("span", "event-kind", EVENT_WORDS[m.alert] || m.alert), el("b", "user", m.user || "Someone"));
+        if (m.amount) top.append(el("span", "amount", m.amount));
+        body.append(top);
+        const text = (m.parts || []).map((x) => x.text || "").join("").trim();
+        if (text) body.append(el("div", "event-text", text));
+        const when = el("span", "event-time", ago(m.time));
+        when.title = new Date(m.time).toLocaleString();
+        const replay = el("button", "btn small", "Replay");
+        replay.title = "Show this alert on stream again";
+        replay.onclick = async () => {
+          const ok = await fetch(`/api/events/${i}/replay`, { method: "POST" }).then((r) => r.ok).catch(() => false);
+          replay.textContent = ok ? "Sent ✓" : "Failed";
+          setTimeout(() => (replay.textContent = "Replay"), 1500);
+        };
+        row.append(pill, body, when, replay);
+        eventList.append(row);
+      });
+    }
+    async function loadEvents() {
+      const r = await fetch("/api/events", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (!r) return;
+      eventItems = r.events || [];
+      eventsLoaded = true;
+      renderEvents();
+    }
+    loadEvents();
+    setInterval(() => { if (!events.hidden) renderEvents(); }, 30000); // refresh "5m ago"
+    for (const t of tabs.querySelectorAll(".tab")) t.onclick = () => showView(t.dataset.tab);
+
     connect((ev) => {
+      if (ev.type === "viewers") { viewers = ev.viewers || {}; renderViewers(); return; }
+      if (ev.type === "highlight") { highlighted = ev.message || null; markHighlighted(); return; }
       if (ev.type === "status") {
         statuses[ev.status.platform] = ev.status;
         anyConfigured = Object.values(statuses).some((s) => s.state !== "off");
@@ -182,14 +280,43 @@
       const key = `${m.platform}:${m.id}`;
       if (m.id && seen.has(key)) return; // history replay after reconnect
       if (m.id) seen.add(key);
+      // New alerts also go to the Events tab (history is already in /api/events).
+      if (m.alert && m.alert !== "none" && eventsLoaded && !eventItems.some((e) => sameMsg(e, m))) {
+        eventItems.unshift(m);
+        if (eventItems.length > 100) eventItems.pop();
+        if (events.hidden) unseenEvents++;
+        renderEvents();
+      }
       const empty = feed.querySelector(".empty");
       if (empty) empty.remove();
       const stick = atBottom();
-      feed.append(renderMessage(m));
+      const row = renderMessage(m);
+      row.msg = m;
+      row.title = "Click to show this message on stream";
+      if (highlighted && sameMsg(highlighted, m)) row.classList.add("highlighted");
+      feed.append(row);
       while (feed.childElementCount > MAX_MESSAGES) feed.firstElementChild.remove();
       if (stick) feed.scrollTop = feed.scrollHeight;
       else jump.hidden = false;
     });
+
+    // ---- update notice ----
+    const updateBar = document.getElementById("update-bar");
+    function checkVersion() {
+      fetch("/api/version", { cache: "no-store" }).then((r) => r.json()).then((v) => {
+        updateBar.hidden = !v.latest;
+        if (!v.latest) return;
+        updateBar.replaceChildren(el("b", "", `EZGG Live ${v.latest} is out.`),
+          document.createTextNode(` You have ${v.version}. Click to download it, then run the installer.`));
+      }).catch(() => {});
+    }
+    updateBar.onclick = () => {
+      fetch("/api/update/open", { method: "POST" }).then((r) => {
+        if (r.ok) updateBar.textContent = "Opening the download in your browser… Close EZGG Live before installing.";
+      });
+    };
+    checkVersion();
+    setInterval(checkVersion, 30 * 60 * 1000);
 
     // ---- settings ----
     const inputs = settings.querySelectorAll("input[name]");
@@ -197,6 +324,8 @@
     overlayUrl.value = `${location.origin}/overlay?fade=30`;
     const alertsUrl = document.getElementById("alerts-url");
     alertsUrl.value = `${location.origin}/alerts`;
+    const highlightUrl = document.getElementById("highlight-url");
+    highlightUrl.value = `${location.origin}/highlight`;
 
     function get(obj, path) { return path.split(".").reduce((o, k) => (o ? o[k] : undefined), obj); }
     function set(obj, path, v) {
@@ -206,7 +335,7 @@
       o[ks[ks.length - 1]] = v;
     }
 
-    // ---- views: chat feed / settings / help ----
+    // ---- views: chat feed / events / settings / help ----
     const help = document.getElementById("help");
     const settingsBtn = document.getElementById("settings-btn");
     const helpBtn = document.getElementById("help-btn");
@@ -215,13 +344,17 @@
     function showView(name) {
       view = name;
       feed.hidden = name !== "feed";
+      events.hidden = name !== "events";
+      tabs.hidden = name === "settings" || name === "help";
+      for (const t of tabs.querySelectorAll(".tab")) t.classList.toggle("active", t.dataset.tab === name);
+      if (name === "events") { unseenEvents = 0; renderEvents(); }
       settings.hidden = name !== "settings";
       help.hidden = name !== "help";
       settingsBtn.classList.toggle("active", name === "settings");
       helpBtn.classList.toggle("active", name === "help");
       jump.hidden = true;
       if (name === "feed") feed.scrollTop = feed.scrollHeight;
-      else (name === "help" ? help : settings).scrollTop = 0;
+      else if (name !== "events") (name === "help" ? help : settings).scrollTop = 0;
     }
 
     async function openSettings() {
@@ -229,19 +362,27 @@
       inputs.forEach((i) => {
         if (i.name.startsWith("alerts.")) return;
         const v = get(cfg, i.name);
-        i.value = v == null || v === 0 ? "" : v;
+        i.value = v == null || (v === 0 && !/\.minutes$/.test(i.name)) ? "" : v;
       });
       fillAlertForm(cfg.alerts);
+      document.getElementById("screen-socials").checked = cfg.screens?.socials !== false;
       const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
       fillSounds(cfg.alerts, st.soundFiles);
       showImage(st.backgroundFile);
       showMedia(st.mediaFiles);
       document.getElementById("alert-pack-row").hidden = !st.pack;
+      loadGoals();
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
     settingsBtn.onclick = () => (view === "settings" ? closeSettings() : openSettings());
     helpBtn.onclick = () => showView(view === "help" ? "feed" : "help");
+    const runSetup = document.getElementById("run-setup");
+    runSetup.onclick = async () => {
+      const ok = await fetch("/api/setup/open", { method: "POST" }).then((r) => r.ok).catch(() => false);
+      runSetup.textContent = ok ? "Opened in your browser ✓" : "Open http://127.0.0.1:" + location.port + "/setup";
+      setTimeout(() => (runSetup.textContent = "Run setup"), 4000);
+    };
     help.querySelectorAll("[data-open-settings]").forEach((b) => (b.onclick = openSettings));
     help.querySelectorAll("[data-close-help]").forEach((b) => (b.onclick = () => showView("feed")));
     document.getElementById("cancel").onclick = closeSettings;
@@ -249,10 +390,55 @@
       overlayUrl.select();
       navigator.clipboard?.writeText(overlayUrl.value).catch(() => document.execCommand("copy"));
     };
+    document.getElementById("copy-highlight").onclick = () => {
+      highlightUrl.select();
+      navigator.clipboard?.writeText(highlightUrl.value).catch(() => document.execCommand("copy"));
+    };
     document.getElementById("copy-alerts").onclick = () => {
       alertsUrl.select();
       navigator.clipboard?.writeText(alertsUrl.value).catch(() => document.execCommand("copy"));
     };
+    // ---- screens: copy rows ----
+    for (const row of document.querySelectorAll("#screens .copy-row")) {
+      const url = row.querySelector("[data-url]");
+      url.value = location.origin + url.dataset.url;
+      row.querySelector("[data-copy]").onclick = () => {
+        url.select();
+        navigator.clipboard?.writeText(url.value).catch(() => document.execCommand("copy"));
+      };
+    }
+
+    // ---- goals: progress is set right away; titles/targets save with Save ----
+    const goalSets = [...document.querySelectorAll("#goals .goal-set")];
+    async function loadGoals() {
+      const all = await fetch("/api/goals", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+      for (const set of goalSets) {
+        const g = all[set.dataset.goal];
+        if (g) set.querySelector("[data-current]").value = g.current;
+      }
+    }
+    for (const set of goalSets) {
+      const type = set.dataset.goal;
+      const url = set.querySelector("[data-url]");
+      const cur = set.querySelector("[data-current]");
+      url.value = `${location.origin}/goal?type=${type}`;
+      set.querySelector("[data-copy]").onclick = () => {
+        url.select();
+        navigator.clipboard?.writeText(url.value).catch(() => document.execCommand("copy"));
+      };
+      const put = async (v, btn) => {
+        const ok = v >= 0 && await fetch(`/api/goals/${type}`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ current: v }),
+        }).then((r) => r.ok).catch(() => false);
+        const was = btn.textContent;
+        btn.textContent = ok ? "✓" : "Failed";
+        setTimeout(() => (btn.textContent = was), 1500);
+        if (ok) cur.value = v;
+      };
+      set.querySelector("[data-set]").onclick = (e) => put(parseFloat(cur.value.replace(",", ".")) || 0, e.target);
+      set.querySelector("[data-reset]").onclick = (e) => put(0, e.target);
+    }
+
     // ---- alert colors: form <-> live preview ----
     const styleBox = document.getElementById("alert-style");
     const field = (k) => document.querySelector(`[name="alerts.${k}"]`);
@@ -446,6 +632,8 @@
       inputs.forEach((i) => {
         const v = i.value.trim();
         if (/^alerts\.(opacity|size|logo|width|mediaSize)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
+        else if (/^screens\.\w+\.minutes$/.test(i.name)) set(cfg, i.name, v === "" ? null : Math.max(0, parseInt(v, 10) || 0));
+        else if (/^goals\.\w+\.target$/.test(i.name)) set(cfg, i.name, Math.max(0, parseFloat(v.replace(",", ".")) || 0));
         else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
         else set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
       });
@@ -454,6 +642,7 @@
       set(cfg, "alerts.layout", layoutSel.value);
       set(cfg, "alerts.box", boxOn.checked);
       set(cfg, "alerts.animate", animOn.checked);
+      set(cfg, "screens.socials", document.getElementById("screen-socials").checked);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
@@ -693,5 +882,165 @@
     es.addEventListener("open", () => { live = false; });
   }
 
-  window.EZChat = { dock, overlay, alerts };
+  // ------------------------------------------------------------------ highlight
+  // The chat message picked in the dock, shown on stream in the alert style.
+  function highlight() {
+    const q = new URLSearchParams(location.search);
+    const hideAfter = Math.max(0, parseFloat(q.get("hide") ?? "0") || 0);
+    const stage = document.getElementById("stage");
+    let style = alertStyle(null);
+    let current = null, timer = 0;
+    function loadStyle() {
+      fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+        .then((st) => { style = applyAlertStyle(document.documentElement, { ...st, mediaFiles: {} }); })
+        .catch(() => {});
+    }
+    loadStyle();
+    function hide() {
+      const box = current;
+      current = null;
+      if (!box) return;
+      box.classList.remove("in");
+      box.classList.add("out");
+      setTimeout(() => box.remove(), 600);
+    }
+    function show(m) {
+      clearTimeout(timer);
+      hide();
+      if (!m) return;
+      const box = alertCard(m, style, "none");
+      box.classList.add("chat-highlight");
+      stage.append(box);
+      requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("in")));
+      current = box;
+      if (hideAfter > 0) timer = setTimeout(hide, hideAfter * 1000);
+    }
+    connect((ev) => {
+      if (ev.type === "settings") loadStyle();
+      if (ev.type === "highlight") show(ev.message);
+    });
+  }
+
+  // ------------------------------------------------------------------ goal
+  // A sub or donation goal bar, counted from every platform, in the alert colors.
+  function goal() {
+    const q = new URLSearchParams(location.search);
+    const type = q.get("type") === "donations" ? "donations" : "subs";
+    const stage = document.getElementById("stage");
+    const bar = el("div", "goal-bar anim");
+    const head = el("div", "goal-head");
+    const title = el("span", "goal-title");
+    const count = el("span", "goal-count");
+    head.append(title, count);
+    const track = el("div", "goal-track");
+    const fill = el("div", "goal-fill");
+    track.append(fill);
+    bar.append(head, track);
+    stage.append(bar);
+    const fmt = (v) => type === "donations"
+      ? "$" + (Number.isInteger(v) ? v : v.toFixed(2))
+      : String(Math.round(v));
+    let done = null;
+    function load() {
+      fetch("/api/goals", { cache: "no-store" }).then((r) => r.json()).then((all) => {
+        const g = all[type];
+        if (!g) return;
+        title.textContent = g.title;
+        count.textContent = `${fmt(g.current)} / ${fmt(g.target)}`;
+        const pct = Math.min(100, (g.current / g.target) * 100 || 0);
+        fill.style.width = pct + "%";
+        const reached = g.current >= g.target;
+        // Celebrate once when the goal is reached (not when the page loads already full).
+        if (reached && done === false) {
+          bar.classList.remove("reached");
+          void bar.offsetWidth;
+          bar.classList.add("reached");
+        }
+        bar.classList.toggle("full", reached);
+        done = reached;
+      }).catch(() => {});
+    }
+    function loadStyle() {
+      fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+        .then((st) => {
+          const s = applyAlertStyle(document.documentElement, st);
+          bar.classList.toggle("anim", s.animate);
+        })
+        .catch(() => {});
+    }
+    loadStyle();
+    load();
+    connect((ev) => {
+      if (ev.type === "settings") { loadStyle(); load(); }
+      if (ev.type === "goals") load();
+    });
+  }
+
+  // ------------------------------------------------------------------ screens
+  // Full-screen Starting Soon / BRB / Ending pages (and a plain EZ background)
+  // for the ready-made scenes. The countdown starts when OBS shows the scene
+  // (the browser source restarts when its scene goes live).
+  function screen() {
+    const q = new URLSearchParams(location.search);
+    const type = ["starting", "brb", "ending", "bg"].includes(q.get("type")) ? q.get("type") : "starting";
+    document.body.classList.add("screen-" + type);
+    const stage = document.getElementById("screen");
+    const started = Date.now();
+    let timer = 0;
+    function render(all) {
+      stage.textContent = "";
+      if (type === "bg") return;
+      const sc = all[type] || {};
+      const box = el("div", "screen-box");
+      if (all.top) stage.append(el("div", "screen-site", all.top));
+      const mark = el("img", "screen-mark");
+      mark.src = "ez-mark.png";
+      mark.alt = "EZ";
+      box.append(mark, el("h1", "screen-title", sc.title || ""));
+      if (sc.subtitle) box.append(el("p", "screen-sub", sc.subtitle));
+      const count = el("div", "screen-count");
+      box.append(count);
+      clearInterval(timer);
+      const total = (sc.minutes || 0) * 60;
+      const tick = () => {
+        if (!total) { count.hidden = true; return; }
+        const left = Math.max(0, Math.ceil(total - (Date.now() - started) / 1000));
+        const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
+        count.textContent = "";
+        if (left > 0) count.append(el("span", "screen-count-label", type === "brb" ? "Back in" : "Live in"), el("b", null, `${mm}:${ss}`));
+        else count.append(el("b", "soon", type === "brb" ? "Back any second…" : "Starting any second…"));
+      };
+      tick();
+      timer = setInterval(tick, 250);
+      if ((all.socials || []).length || all.extra) {
+        const row = el("div", "screen-socials");
+        for (const s of all.socials || []) {
+          const chip = el("span", "screen-social");
+          chip.append(el("span", `pill ${s.platform}`), el("span", null, s.handle));
+          row.append(chip);
+        }
+        if (all.extra) row.append(el("span", "screen-social extra", all.extra));
+        box.append(row);
+      }
+      stage.append(box);
+    }
+    function load() {
+      fetch("/api/screens", { cache: "no-store" }).then((r) => r.json()).then(render).catch(() => {});
+      fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+        .then((st) => applyAlertStyle(document.documentElement, st)).catch(() => {});
+    }
+    load();
+    connect((ev) => { if (ev.type === "settings") load(); });
+  }
+
+  // ------------------------------------------------------------------ frame
+  // A webcam border in the alert colors. Put it over the webcam, same size.
+  function frame() {
+    const load = () => fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+      .then((st) => applyAlertStyle(document.documentElement, st)).catch(() => {});
+    load();
+    connect((ev) => { if (ev.type === "settings") load(); });
+  }
+
+  window.EZChat = { dock, overlay, alerts, highlight, goal, screen, frame };
 })();

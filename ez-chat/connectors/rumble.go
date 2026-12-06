@@ -45,6 +45,7 @@ func (r *Rumble) Run(ctx context.Context, out chat.Sink) error {
 		if err != nil {
 			return err
 		}
+		reportViewers(out, rumbleViewers(body))
 		if live {
 			out.Status("live", who)
 		} else {
@@ -163,4 +164,23 @@ func (s *seenSet) add(id string) bool {
 		s.order = s.order[1:]
 	}
 	return true
+}
+
+// rumbleViewers is "watching now" on the live stream (-1 when not live).
+func rumbleViewers(body []byte) int {
+	var v struct {
+		Livestreams []struct {
+			IsLive      bool `json:"is_live"`
+			WatchingNow *int `json:"watching_now"`
+		} `json:"livestreams"`
+	}
+	if json.Unmarshal(body, &v) != nil {
+		return -1
+	}
+	for _, l := range v.Livestreams {
+		if l.IsLive && l.WatchingNow != nil {
+			return *l.WatchingNow
+		}
+	}
+	return -1
 }

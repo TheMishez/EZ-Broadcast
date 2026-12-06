@@ -80,7 +80,7 @@ jobs:
           go vet ./...
           go test ./...
           $env:GOOS = 'windows'; $env:GOARCH = 'amd64'
-          go build -trimpath -ldflags "-H windowsgui -s -w" -o ../build/ez-chat/ez-chat.exe .
+          go build -trimpath -ldflags "-H windowsgui -s -w -X main.version=$env:APP_VERSION" -o ../build/ez-chat/ez-chat.exe .
 
       - name: Install Inno Setup
         shell: pwsh
