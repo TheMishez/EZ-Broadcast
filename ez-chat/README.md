@@ -24,6 +24,7 @@ The **?** button in the panel shows this guide inside OBS too.
 | Problem | Fix |
 |---|---|
 | Panel is blank / "can't connect" | Close EZGG Live and reopen it from its shortcut. |
+| Panel is white or garbled (but works in a web browser) | Windows *Settings → System → Display → Graphics* → EZGG Live → turn **Optimizations for windowed games** off, then restart EZGG Live. The installer does this for you unless you'd already set a graphics preference for EZGG Live. |
 | YouTube says "waiting" | Normal. It connects once your stream is live. |
 | Kick won't connect | ⚙ → Advanced → enter your Kick chatroom ID. |
 | Rumble is a few seconds behind | Normal. Rumble's API is checked every 3 seconds. |

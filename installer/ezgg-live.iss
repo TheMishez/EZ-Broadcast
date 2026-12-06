@@ -71,6 +71,13 @@ Filename: "{app}\config\obs-studio\user.ini"; Section: "Appearance"; Key: "Theme
 ; Register the EZ Chat dock in OBS (only if the user has no custom browser docks yet)
 Filename: "{app}\config\obs-studio\user.ini"; Section: "BasicWindow"; Key: "ExtraBrowserDocks"; String: "[{{""title"":""EZ Chat"",""url"":""http://127.0.0.1:17770/"",""uuid"":""cb5777ee-a1a3-44c0-b0fd-fe7c57e236aa""}]"; Components: ezchat; Flags: createkeyifdoesntexist
 
+[Registry]
+; Windows' "Optimizations for windowed games" breaks OBS's GPU-drawn browser docks
+; (EZ Chat shows white or garbled on some GPUs, e.g. RX 9070 XT). Turn it off for our
+; obs64.exe only. Only written if there's no per-app graphics setting for it yet,
+; so a user's own GPU choice is never overwritten.
+Root: HKCU; Subkey: "Software\Microsoft\DirectX\UserGpuPreferences"; ValueType: string; ValueName: "{app}\bin\64bit\obs64.exe"; ValueData: "SwapEffectUpgradeEnable=0;"; Components: core; Flags: createvalueifdoesntexist uninsdeletevalue
+
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 
