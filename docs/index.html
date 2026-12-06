@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EZGG Live – Download</title>
+<meta name="description" content="EZGG Live: a ready to stream setup for Windows by EZGGco. OBS Studio with hand picked plugins, multistreaming, vertical streaming and EZ Chat in one installer.">
+<meta property="og:title" content="EZGG Live – Download">
+<meta property="og:description" content="OBS Studio with the streamer plugins you actually need, in one installer. Free for Windows, by EZGGco.">
+<meta property="og:image" content="https://themishez.github.io/EZ-Broadcast/screenshots/ez-chat.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<style>
+  :root { --bg: #0b0b0b; --card: #141414; --card2: #1b1b1b; --border: #2a2a2a; --text: #eeeeee; --muted: #9a9a9a; --dim: #646464; --accent: #fcc800; --on-accent: #10130f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--border); }
+  header .wrap { display: flex; align-items: center; gap: 12px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .14em; font-size: 14px; }
+  .brand img { height: 22px; width: auto; }
+  header nav { margin-left: auto; display: flex; gap: 20px; font-size: 14px; }
+  header nav a { color: var(--muted); }
+  header nav a:hover { color: var(--text); text-decoration: none; }
+
+  .hero { padding: 72px 0 36px; text-align: center; }
+  .hero > img { height: 64px; width: auto; margin: 0 auto; }
+  .hero h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; margin: 22px 0 12px; letter-spacing: -.01em; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--muted); max-width: 640px; margin: 0 auto; font-size: 18px; }
+  .ver { display: inline-flex; gap: 8px; align-items: center; margin-top: 22px; font-size: 13px; color: var(--muted); border: 1px solid var(--border); border-radius: 99px; padding: 5px 14px; }
+  .ver i { width: 7px; height: 7px; border-radius: 50%; background: #39d98a; }
+
+  .dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 16px; margin: 28px 0 18px; }
+  .app { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+  .app.main { border-color: rgba(252, 200, 0, .55); background: linear-gradient(180deg, rgba(252, 200, 0, .07), transparent 55%), var(--card); }
+  .tag { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--on-accent); background: var(--accent); border-radius: 6px; padding: 3px 8px; }
+  .app h2 { margin: 0; font-size: 22px; }
+  .app p { margin: 0; color: var(--muted); font-size: 15px; }
+  .app ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+  .app ul li { margin: 3px 0; }
+  .app .sp { flex: 1; }
+  .shot { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; align-self: center; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; border-radius: 11px; font-weight: 700; font-size: 15px; border: 1px solid var(--border); background: var(--card2); color: var(--text); }
+  .btn:hover { text-decoration: none; filter: brightness(1.12); }
+  .btn.y { background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: 0 10px 30px -14px var(--accent); }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .meta { font-size: 12.5px; color: var(--dim); text-align: center; min-height: 1.4em; }
+
+  .note { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; color: var(--muted); font-size: 14.5px; display: flex; gap: 14px; }
+  .note b { color: var(--text); }
+  .note svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-top: 1px; }
+
+  section.more { padding: 56px 0 24px; }
+  section.more h2 { font-size: 26px; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .feat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .feat b { display: block; margin-bottom: 4px; }
+  .feat span { color: var(--muted); font-size: 14px; }
+  .feat span b { display: inline; margin: 0; color: var(--text); }
+  .lead { color: var(--muted); margin: -8px 0 22px; max-width: 760px; }
+  .group { margin: 34px 0 0; }
+  .group h3 { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .group h3::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .feat .new { display: inline-block; margin-left: 6px; font-size: 10px; font-style: normal; font-weight: 800; letter-spacing: .08em; color: var(--on-accent); background: var(--accent); border-radius: 4px; padding: 1px 5px; vertical-align: 2px; }
+  .steps { counter-reset: s; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; color: var(--muted); font-size: 15px; }
+  .steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 26px; height: 26px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 800; display: grid; place-items: center; font-size: 14px; }
+  .steps b { color: var(--text); }
+  footer { border-top: 1px solid var(--border); margin-top: 56px; padding: 26px 0 40px; color: var(--dim); font-size: 13.5px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 860px) { .dl, .grid { grid-template-columns: 1fr; } header nav { display: none; } }
+  .shot.dock { max-width: 460px; justify-self: center; }
+  .req { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 860px) { .req { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><img src="ezgg-live-logo.png" alt="EZ Live"></div>
+    <nav>
+      <a href="#download">Download</a><a href="#features">Features</a><a href="#chat">EZ Chat</a><a href="#install">Install</a>
+      <a href="https://github.com/TheMishez/EZ-Broadcast">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <img src="ezgg-live-logo.png" alt="EZ Live">
+    <h1>Ready to stream.<br><em>Everywhere at once.</em></h1>
+    <p>OBS Studio plus a small, hand picked set of streamer plugins and a ready made profile, in one installer. Go live on every platform at once, stream vertical at the same time and read every chat in one place. No bloat: tick only the plugins you want. Free, by EZGGco.</p>
+    <div class="ver"><i></i><span id="verText">Latest release</span></div>
+  </section>
+
+  <section id="download">
+    <div class="dl">
+      <div class="app main">
+        <span class="tag">Windows</span>
+        <h2>EZGG Live</h2>
+        <p>OBS Studio, the plugins streamers use most and EZ Chat, set up for you.</p>
+        <ul>
+          <li>Multistream to Twitch, YouTube, Kick, Rumble and Razo</li><li>Vertical 9:16 for TikTok, Shorts and Reels at the same time</li><li>EZ Chat: every chat in one dock, plus an on stream overlay</li><li>Webcam glow, blur, rounded and circle masks</li><li>Scenes, 1080p60 and a replay buffer ready to go</li>
+        </ul>
+        <span class="sp"></span>
+        <a class="btn y" id="dl-btn" href="https://github.com/TheMishez/EZ-Broadcast/releases/latest"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Download EZGG Live</a>
+        <div class="meta" id="dl-meta"></div>
+      </div>
+      <div class="shot dock"><img src="screenshots/ez-chat.jpg" alt="The EZ Chat dock showing Twitch, YouTube, Kick, Rumble and Razo chat together" width="840" height="712"></div>
+    </div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24"><path d="M12 3l9 16H3zM12 10v4M12 17h.01"/></svg>
+      <div><b>Windows 10 or 11, 64-bit, with a DirectX 11 GPU.</b> The installer isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click <b>More info → Run anyway</b>. Only download it from this page, ezggco.com or the official <a href="https://github.com/TheMishez/EZ-Broadcast">GitHub repo</a>.</div>
+    </div>
+  </section>
+
+  <section class="more" id="features">
+    <h2>What you get</h2>
+    <p class="lead">Everything is official OBS Studio under the hood, so your scenes, sources and favorite tutorials all still work. We just do the setup for you.</p>
+    <div class="group">
+      <h3>Go live</h3>
+      <div class="grid">
+        <div class="feat"><b>Multistream</b><span>Add one target per platform (Twitch, YouTube, Kick, Rumble, Razo or any RTMP server) and the normal Start Streaming button takes you live everywhere.</span></div><div class="feat"><b>Vertical at the same time</b><span>Aitum Vertical gives you a 9:16 canvas for TikTok, Shorts and Instagram that streams alongside your main one.</span></div><div class="feat"><b>Instant replays</b><span>A 30 second replay buffer is on from the start, and the optional Replay Source plays them back in a scene.</span></div>
+      </div>
+    </div>
+    <div class="group">
+      <h3>Look good</h3>
+      <div class="grid">
+        <div class="feat"><b>Webcam effects</b><span>Outlines, glows and drop shadows on webcams, images and text, plus rounded corner or circle cams with no mask images.</span></div><div class="feat"><b>Nice blurs</b><span>Blur your gameplay behind your camera or blur anything else, in a few clicks.</span></div><div class="feat"><b>Smooth transitions</b><span>Move Transition for clean animated scene changes, and Advanced Scene Switcher to change scenes automatically.</span></div><div class="feat"><b>No green screen needed</b><span>Optional Background Removal cuts you out of your webcam without a green screen.</span></div><div class="feat"><b>Shader effects</b><span>Optional Shaderfilter: CRT, glitch, color looks and a big library of other effects.</span></div><div class="feat"><b>EZ theme</b><span>OBS recolored in EZGGco black, grey and yellow. Switch back to the normal look any time.</span></div>
+      </div>
+    </div>
+    <div class="group">
+      <h3>Set up for you</h3>
+      <div class="grid">
+        <div class="feat"><b>Ready made profile</b><span>1080p60 canvas, MKV recording that turns into MP4 on its own, and scenes for Starting Soon, Gameplay, Just Chatting, BRB and Ending.</span></div><div class="feat"><b>Pick your plugins</b><span>The installer lists every plugin with a short note. Tick only the ones you want.</span></div><div class="feat"><b>Leaves your OBS alone</b><span>EZGG Live keeps its settings in its own folder, so an existing OBS install on the same PC isn't touched.</span></div><div class="feat"><b>Live indicator</b><span>The tray icon gets a red dot while you're live or recording, and a pause badge while a recording is paused.</span></div><div class="feat"><b>Optional extras</b><span>Source Record to record gameplay separately from the stream, and Audio Monitor for per source monitoring.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="more" id="chat">
+    <h2>EZ Chat</h2>
+    <p class="lead">Twitch, Kick, YouTube, Rumble and Razo chat merged into one dock inside OBS. Ticked by default in the installer.</p>
+    <div class="grid">
+      <div class="feat"><b>Every chat in one place</b><span>Messages from every platform in one feed, each marked with its platform, plus subs, mods and VIPs.</span></div>
+      <div class="feat"><b>Just your channel names</b><span>Type your channel name for each platform you stream to. No passwords. A status dot turns yellow when each chat is connected.</span></div>
+      <div class="feat"><b>Chat on stream</b><span>A transparent overlay you add as a Browser source, with fade out time, font size and platform filters.</span></div>
+    </div>
+  </section>
+
+  <section class="more" id="install">
+    <h2>Install in a minute</h2>
+    <ol class="steps">
+      <li><b>Download</b> the installer above.</li><li><b>Run the installer</b> and tick the plugins you want. If SmartScreen shows up, click <b>More info → Run anyway</b>.</li><li><b>Open EZGG Live from its shortcut</b>, add your stream keys in the Multiple output dock and your channel names in EZ Chat. Then go live.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; EZGGco &middot; Based on OBS Studio, not affiliated with the OBS Project</span>
+    <a href="https://github.com/TheMishez/EZ-Broadcast">Source code</a>
+    <a href="https://github.com/TheMishez/EZ-Broadcast/releases">All releases</a>
+    <a href="https://github.com/TheMishez/EZ-Broadcast/issues">Report a problem</a>
+    <a href="https://github.com/TheMishez/EZ-Broadcast/blob/main/NOTICE.md">Licenses</a>
+    <a href="https://ezggco.com/downloads#ezgg-live">ezggco.com</a>
+  </div>
+</footer>
+
+<script>
+  // Point the button straight at the installer in the latest GitHub release.
+  // Without JavaScript, or if GitHub can't be reached, it opens the release page instead.
+  (function () {
+    function mb(n) { return (n / 1048576).toFixed(n > 1048576 * 10 ? 0 : 1) + ' MB'; }
+    fetch('https://api.github.com/repos/TheMishez/EZ-Broadcast/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (rel) {
+        var v = (rel.tag_name || '').replace(/^v/i, '');
+        var d = rel.published_at ? new Date(rel.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+        document.getElementById('verText').textContent = 'Version ' + v + (d ? ' · released ' + d : '');
+        var asset = (rel.assets || []).filter(function (x) { return /setup[^\/]*\.exe$/i.test(x.name); })[0];
+        if (asset) {
+          document.getElementById('dl-btn').href = asset.browser_download_url;
+          document.getElementById('dl-meta').textContent = asset.name + ' · ' + mb(asset.size);
+        }
+      })
+      .catch(function () { /* keep the release-page link */ });
+  })();
+</script>
+</body>
+</html>
