@@ -241,3 +241,18 @@ func TestTwitchGiftAlerts(t *testing.T) {
 		t.Fatalf("single gift: %q", m.Alert)
 	}
 }
+
+func TestRaidAlerts(t *testing.T) {
+	raid := parseIRC(`@msg-id=raid;msg-param-viewerCount=42;system-msg=42\sraiders\sfrom\sbo\shave\sjoined!;display-name=bo :tmi.twitch.tv USERNOTICE #ez`)
+	m, ok := twitchMessage(raid, "ez")
+	if !ok || m.Alert != "raid" || m.Amount != "42 viewers" || m.User != "bo" {
+		t.Fatalf("twitch raid: %+v", m)
+	}
+	m, ok = kickHostEvent(`{"chatroom_id":1,"optional_message":"gg","number_viewers":17,"host_username":"cy"}`, "ez")
+	if !ok || m.Alert != "raid" || m.User != "cy" || m.Amount != "17 viewers" || m.Parts[0].Text != "is raiding the channel! gg" {
+		t.Fatalf("kick host: %+v", m)
+	}
+	if _, ok := kickHostEvent(`{}`, "ez"); ok {
+		t.Fatal("empty host event should be ignored")
+	}
+}

@@ -193,6 +193,10 @@ func twitchMessage(ev ircEvent, channel string) (chat.Message, bool) {
 		switch ev.tags["msg-id"] {
 		case "raid":
 			m.Kind = "system"
+			m.Alert = "raid"
+			if n := ev.tags["msg-param-viewerCount"]; n != "" && n != "0" {
+				m.Amount = n + " viewers"
+			}
 		case "submysterygift", "anonsubmysterygift":
 			m.Alert = "gift" // "X is gifting 10 subs": one alert for the lot
 		case "subgift", "anonsubgift":

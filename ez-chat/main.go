@@ -78,7 +78,7 @@ type AlertStyle struct {
 }
 
 // The alert types that can each have their own sound.
-var alertEvents = []string{"sub", "gift", "donation"}
+var alertEvents = []string{"sub", "gift", "donation", "raid"}
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 

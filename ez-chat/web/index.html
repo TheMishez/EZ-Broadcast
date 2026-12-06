@@ -72,7 +72,7 @@
 
     <div class="card">
       <h2 class="label">Alerts</h2>
-      <p class="hint">One alert box for every platform: subs, gifted subs, bits, Super Chats, rants and TikTok gifts.
+      <p class="hint">One alert box for every platform: subs, gifted subs, bits, Super Chats, rants, TikTok gifts and raids.
         Add a <b>Browser</b> source in OBS with this URL (e.g. 800 × 300).</p>
       <div class="copy-row">
         <input id="alerts-url" readonly>
@@ -121,6 +121,18 @@
         </div>
         <div class="sound-row" data-event="donation">
           <span class="sound-label">Bits, Super Chats &amp; rants</span>
+          <select data-sound>
+            <option value="chime">EZ chime</option>
+            <option value="custom">Custom sound</option>
+            <option value="none">No sound</option>
+          </select>
+          <button class="btn small" data-upload>Choose file…</button>
+          <button class="btn small" data-test>Test</button>
+          <input type="file" accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+        <div class="sound-row" data-event="raid">
+          <span class="sound-label">Raids (Twitch raids, Kick hosts)</span>
           <select data-sound>
             <option value="chime">EZ chime</option>
             <option value="custom">Custom sound</option>
@@ -187,7 +199,7 @@
         <li>In OBS, add a <b>Browser</b> source (e.g. 800 × 300), paste the URL and tick <b>Control audio via OBS</b> so you can set the chime's volume.</li>
         <li>Click <b>Test alert</b> in ⚙ to see it. Change its colors right there too (there's a live preview), pick a sound for each kind of event (or upload your own), then click <b>Save</b>.</li>
       </ol>
-      <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants and TikTok gifts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
+      <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants, TikTok gifts, and Twitch raids and Kick hosts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
     </div>
 
     <div class="card">

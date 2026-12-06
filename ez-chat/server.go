@@ -85,7 +85,7 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	addSoundRoutes(mux, app)
 
 	// The settings page's "Test" buttons: one fake alert of the given type
-	// (?event=sub|gift|donation), not kept in chat history.
+	// (?event=sub|gift|donation|raid), not kept in chat history.
 	mux.HandleFunc("/api/test-alert", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
 			http.Error(w, "method not allowed", 405)
@@ -101,6 +101,9 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 		case "gift":
 			m.Platform, m.Kind, m.Amount, m.Alert = "tiktok", "sub", "", "gift"
 			m.Parts = chat.TextParts("sent Rose ×5 (test)")
+		case "raid":
+			m.Kind, m.Amount, m.Alert = "system", "42 viewers", "raid"
+			m.Parts = chat.TextParts("is raiding the channel! (test)")
 		}
 		app.hub.Broadcast(chat.Event{Type: "test-alert", Message: &m})
 		w.WriteHeader(204)

@@ -183,7 +183,7 @@ func TestAlertSoundsUploadServeAndTest(t *testing.T) {
 	}
 	do("POST", "/api/config", []byte(`{"alerts":{"sounds":{"gift":"custom","sub":"none","donation":"bogus"}}}`))
 	body := do("GET", "/api/alert-style", nil).Body.String()
-	for _, want := range []string{`"gift":"custom"`, `"sub":"none"`, `"donation":"chime"`, `"soundFiles":{"gift":`} {
+	for _, want := range []string{`"gift":"custom"`, `"sub":"none"`, `"donation":"chime"`, `"raid":"chime"`, `"soundFiles":{"gift":`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("alert-style missing %s: %s", want, body)
 		}

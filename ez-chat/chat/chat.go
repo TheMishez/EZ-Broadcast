@@ -27,9 +27,9 @@ type Message struct {
 	Badges   []string `json:"badges,omitempty"`
 	Parts    []Part   `json:"parts"`
 	Amount   string   `json:"amount,omitempty"` // donations / super chats / rants
-	// Alert says which alert (and sound) this event gets: "sub", "gift" or
-	// "donation"; "none" for a line that shouldn't pop up. Connectors set
-	// "gift" and "none"; the rest follows from Kind when it's published.
+	// Alert says which alert (and sound) this event gets: "sub", "gift",
+	// "donation" or "raid"; "none" for a line that shouldn't pop up. Connectors
+	// set "gift", "raid" and "none"; the rest follows from Kind when published.
 	Alert string    `json:"alert,omitempty"`
 	Time  time.Time `json:"time"`
 }
