@@ -51,7 +51,14 @@ type Config struct {
 	Razo struct {
 		Channel string `json:"channel"`
 	} `json:"razo"`
+	TikTok struct {
+		Channel string `json:"channel"`
+		APIKey  string `json:"apiKey"` // Euler Stream key: TikTok chat needs signing
+	} `json:"tiktok"`
 }
+
+// Every platform EZ Chat knows, in the order the dock lists them.
+var platforms = []string{"twitch", "kick", "youtube", "rumble", "razo", "tiktok"}
 
 func (c *Config) connectors() []chat.Connector {
 	var list []chat.Connector
@@ -69,6 +76,9 @@ func (c *Config) connectors() []chat.Connector {
 	}
 	if c.Razo.Channel != "" {
 		list = append(list, &connectors.Razo{Channel: c.Razo.Channel})
+	}
+	if c.TikTok.Channel != "" {
+		list = append(list, &connectors.TikTok{Channel: c.TikTok.Channel, APIKey: c.TikTok.APIKey})
 	}
 	return list
 }
@@ -97,7 +107,7 @@ func (a *App) apply(cfg Config) {
 		active[c.Platform()] = true
 		go chat.Supervise(ctx, a.hub, c)
 	}
-	for _, p := range []string{"twitch", "kick", "youtube", "rumble", "razo"} {
+	for _, p := range platforms {
 		if !active[p] {
 			a.hub.SetStatus(chat.Status{Platform: p, State: "off"})
 		}
@@ -144,7 +154,7 @@ func main() {
 
 	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
 	if *demo {
-		for _, p := range []string{"twitch", "kick", "youtube", "rumble", "razo"} {
+		for _, p := range platforms {
 			go chat.Supervise(context.Background(), app.hub, &connectors.Demo{Name: p})
 		}
 	} else {
