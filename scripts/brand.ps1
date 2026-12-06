@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   Run after scripts/fetch.ps1, from a Visual Studio x64 developer shell
-  (needs cl, lib, dumpbin, rc, cvtres; signtool from the Windows SDK).
+  (needs cl, lib, dumpbin, rc; signtool from the Windows SDK; llvm-cvtres from LLVM
+  or Visual Studio's "C++ Clang tools" component).
 
   1. Builds the ezgg-live-brand plugin (window, dialog and tray icons + window title)
      against the exact OBS version in plugins.lock.json:
@@ -43,7 +44,7 @@ $RceditUrl = 'https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit
 $RceditSha = '3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a'
 
 if (-not (Test-Path (Join-Path $ObsBin 'obs64.exe'))) { throw "build/obs not staged. Run scripts/fetch.ps1 first." }
-foreach ($tool in 'cl', 'lib', 'dumpbin', 'rc', 'cvtres', 'cmake') {
+foreach ($tool in 'cl', 'lib', 'dumpbin', 'rc', 'llvm-cvtres', 'cmake') {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
     throw "'$tool' not found. Run this from a Visual Studio x64 developer PowerShell."
   }
@@ -182,7 +183,8 @@ END
 "@
 rc /nologo /fo $res $rcFile
 if ($LASTEXITCODE) { throw "rc.exe failed" }
-cvtres /nologo /machine:x64 "/out:$(Join-Path $Root 'ez-chat/rsrc_windows_amd64.syso')" $res
-if ($LASTEXITCODE) { throw "cvtres.exe failed" }
+# llvm-cvtres, not MSVC's cvtres: Go's linker rejects the object MSVC's makes ("sectnum < 0")
+llvm-cvtres /machine:x64 "/out:$(Join-Path $Root 'ez-chat/rsrc_windows_amd64.syso')" $res
+if ($LASTEXITCODE) { throw "llvm-cvtres failed" }
 
 Write-Host "Branding done."

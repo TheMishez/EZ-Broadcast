@@ -53,7 +53,7 @@ jobs:
             git push
           }
 
-      # MSVC + Windows SDK on PATH (cl, lib, dumpbin, rc, cvtres, signtool) for scripts/brand.ps1
+      # MSVC + Windows SDK + VS's LLVM on PATH (cl, lib, dumpbin, rc, llvm-cvtres, signtool) for scripts/brand.ps1
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
