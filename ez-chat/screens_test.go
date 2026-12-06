@@ -2,7 +2,37 @@ package main
 
 import "testing"
 
-func TestScreenDefaults(t *testing.T) {
+func TestSocials(t *testing.T) {
+	var c Config
+	c.Twitch.Channel = "https://www.twitch.tv/EZGGco/"
+	c.Kick.Channel = "kick.com/ezgg"
+	c.YouTube.Channel = "https://www.youtube.com/@EZGG"
+	c.TikTok.Channel = "@ezgg.co"
+	c.Razo.Channel = "razo.tv/watch/ezgg"
+	got := socials(c)
+	want := []Social{{"twitch", "EZGGco"}, {"kick", "ezgg"}, {"youtube", "@EZGG"}, {"tiktok", "@ezgg.co"}, {"razo", "ezgg"}}
+	if len(got) != len(want) {
+		t.Fatalf("%v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("%d: %v, want %v", i, got[i], want[i])
+		}
+	}
+	// Channel IDs and video links aren't something viewers can type.
+	c = Config{}
+	c.YouTube.Channel = "UCxxxxxxxxxxxxxxxxxxxxxx"
+	if s := socials(c); len(s) != 0 {
+		t.Fatalf("channel id: %v", s)
+	}
+	c.YouTube.Channel = "https://youtu.be/dQw4w9WgXcQ"
+	if s := socials(c); len(s) != 0 {
+		t.Fatalf("video link: %v", s)
+	}
+	c.YouTube.Channel = "EZGG"
+	if s := socials(c); len(s) != 1 || s[0].Handle != "@EZGG" {
+		t.Fatalf("bare handle: %v", s)
+	}
 	zero := 0
 	if m := *screenDefaults(ScreenConfig{Minutes: &zero}, "x", "y", 5).Minutes; m != 0 {
 		t.Fatal("0 minutes should turn the countdown off, got", m)

@@ -10,7 +10,7 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 
 | Setup on first launch | Ready-made scenes |
 |---|---|
-| <img src="docs/screenshots/setup-wizard.jpg" alt="The EZGG Live setup page: platforms, stream keys, encoder, bitrate and an upload test" width="320"> | <img src="docs/screenshots/scene-gameplay.jpg" alt="The ready-made Gameplay scene with a framed webcam, sub goal, chat and an EZ sub alert" width="480"><br><img src="docs/screenshots/starting-soon.jpg" alt="The EZ Starting Soon screen with a countdown and EZGGco.com" width="480"> |
+| <img src="docs/screenshots/setup-wizard.jpg" alt="The EZGG Live setup page: platforms, stream keys, encoder, bitrate and an upload test" width="320"> | <img src="docs/screenshots/scene-gameplay.jpg" alt="The ready-made Gameplay scene with a framed webcam, sub goal, chat and an EZ sub alert" width="480"><br><img src="docs/screenshots/starting-soon.jpg" alt="The EZ Starting Soon screen: EZGGco.com at the top, a countdown, and the streamer's socials at the bottom" width="480"> |
 
 | EZ Chat: every chat in one dock | Alerts on stream |
 |---|---|
@@ -50,7 +50,7 @@ Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and Ti
 - **Viewers and events:** people watching on every platform added up at the top of the dock, and an Events tab with every sub, gift, donation and raid (Replay shows an alert again).
 - **Show a message on stream:** click a chat message in the dock and the `/highlight` Browser source shows it in your alert style.
 - **Goal bars:** `/goal?type=subs` and `/goal?type=donations` count every platform at once (title, target and progress in settings).
-- **EZ screens:** `/screen?type=starting|brb|ending` full-screen pages with a countdown and EZGGco.com, `/screen?type=bg` an animated EZ background, and `/frame` a webcam border.
+- **EZ screens:** `/screen?type=starting|brb|ending` full-screen pages with a countdown, EZGGco.com at the top and your socials at the bottom, `/screen?type=bg` an animated EZ background, and `/frame` a webcam border.
 - **Setup page** (`/setup`) and **update alerts** (below).
 
 See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).

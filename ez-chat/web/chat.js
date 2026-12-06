@@ -365,6 +365,7 @@
         i.value = v == null || (v === 0 && !/\.minutes$/.test(i.name)) ? "" : v;
       });
       fillAlertForm(cfg.alerts);
+      document.getElementById("screen-socials").checked = cfg.screens?.socials !== false;
       const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
       fillSounds(cfg.alerts, st.soundFiles);
       showImage(st.backgroundFile);
@@ -641,6 +642,7 @@
       set(cfg, "alerts.layout", layoutSel.value);
       set(cfg, "alerts.box", boxOn.checked);
       set(cfg, "alerts.animate", animOn.checked);
+      set(cfg, "screens.socials", document.getElementById("screen-socials").checked);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
@@ -990,6 +992,7 @@
       if (type === "bg") return;
       const sc = all[type] || {};
       const box = el("div", "screen-box");
+      if (all.top) stage.append(el("div", "screen-site", all.top));
       const mark = el("img", "screen-mark");
       mark.src = "ez-mark.png";
       mark.alt = "EZ";
@@ -1009,7 +1012,16 @@
       };
       tick();
       timer = setInterval(tick, 250);
-      if (all.extra) box.append(el("div", "screen-site", all.extra));
+      if ((all.socials || []).length || all.extra) {
+        const row = el("div", "screen-socials");
+        for (const s of all.socials || []) {
+          const chip = el("span", "screen-social");
+          chip.append(el("span", `pill ${s.platform}`), el("span", null, s.handle));
+          row.append(chip);
+        }
+        if (all.extra) row.append(el("span", "screen-social extra", all.extra));
+        box.append(row);
+      }
       stage.append(box);
     }
     function load() {
