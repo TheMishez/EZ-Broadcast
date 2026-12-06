@@ -58,9 +58,11 @@ Source: "{#BuildDir}\brand\*"; DestDir: "{app}"; Components: core; Flags: recurs
 ; EZ Chat helper (serves the chat dock/overlay on 127.0.0.1 and launches OBS)
 Source: "{#BuildDir}\ez-chat\ez-chat.exe"; DestDir: "{app}\ez-chat"; Components: ezchat; Flags: ignoreversion
 ; EZ overlay pack: the stingers (set up as transitions in [Code]) and one animated alert per
-; alert type, which EZ Chat's "Use the EZ overlay pack" button copies in
+; alert type (EZ Chat's "Use the EZ overlay pack" button copies them in again)
 Source: "..\overlays\stinger\*"; DestDir: "{app}\overlays\stinger"; Components: overlays; Flags: ignoreversion
 Source: "..\overlays\alerts\*"; DestDir: "{app}\overlays\alerts"; Components: overlays; Flags: ignoreversion
+; ...and EZ Chat's alerts start with them, unless the user already has alert images
+Source: "..\overlays\alerts\*"; DestDir: "{app}\ez-chat\images"; Components: overlays and ezchat; Check: NoAlertImagesYet; Flags: ignoreversion uninsneveruninstall
 
 [Icons]
 ; With EZ Chat: shortcut starts ez-chat.exe, which starts OBS and quits when OBS closes.
@@ -104,6 +106,15 @@ Type: filesandordirs; Name: "{app}\plugins"
 Type: filesandordirs; Name: "{app}\overlays"
 
 [Code]
+var
+  FreshAlertImages: Boolean;
+
+// The images folder doesn't exist until EZ Chat (or this installer) puts an alert image in it.
+function NoAlertImagesYet: Boolean;
+begin
+  Result := FreshAlertImages;
+end;
+
 // A path as a JSON string body: forward slashes, and \uXXXX for anything outside
 // ASCII so the scene file (UTF-8, read and written here as raw bytes) stays valid.
 function JsonPath(const S: String): String;
@@ -179,6 +190,8 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssInstall then
+    FreshAlertImages := not DirExists(ExpandConstant('{app}\ez-chat\images'));
   if (CurStep = ssPostInstall) and WizardIsComponentSelected('overlays') then
     AddStingers;
 end;

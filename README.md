@@ -30,7 +30,7 @@ Plus the **EZ overlay pack** (ticked by default), in EZGGco black, grey and yell
 - **EZ Stinger:** a 1080p60 transparent wipe with the EZGG logo and a whoosh.
 - **EZ Shatter:** a black EZGG panel rises up, cracks from the middle and shatters like glass into the next scene, with a glass-break sound.
 - The installer adds both to the EZGG Live scene collection as *EZ Stinger* and *EZ Shatter* transitions, and makes EZ Stinger the current one (if you were still on the default Fade).
-- **Animated alerts** (optional): one for subs, gifted subs, donations and raids. EZ Chat's own EZ alert box is the default; **Use the EZ overlay pack** in EZ Chat's settings switches to these.
+- **Animated alerts:** one for subs, gifted subs, donations and raids. On a fresh install EZ Chat's alerts start with them; **Use the EZ overlay pack** in EZ Chat's settings brings them back any time.
 
 The files go in the `overlays` folder of the install. They're made by `branding/tools/overlays/make_overlays.js` (see [Overlay pack](#overlay-pack)).
 
