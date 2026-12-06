@@ -92,11 +92,16 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 
 .pill { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px;
   border-radius: 4px; font: 800 10px/1 var(--font); color: #fff; flex: none; }
-.pill.twitch { background: var(--twitch); }
-.pill.kick { background: var(--kick); color: #000; }
-.pill.youtube { background: var(--youtube); }
-.pill.rumble { background: var(--rumble); color: #000; }
-.pill.razo { background: var(--razo); }
+/* Platform logos (icons/*.svg). The letter stays in the DOM for screen readers and
+   hover text, but is hidden; unknown platforms keep the plain letter pill. */
+.pill.twitch, .pill.kick, .pill.youtube, .pill.rumble, .pill.razo {
+  color: transparent; overflow: hidden; border-radius: 0;
+  background: center / contain no-repeat; }
+.pill.twitch { background-image: url(icons/twitch.svg); }
+.pill.kick { background-image: url(icons/kick.svg); }
+.pill.youtube { background-image: url(icons/youtube.svg); }
+.pill.rumble { background-image: url(icons/rumble.svg); }
+.pill.razo { background-image: url(icons/razo.svg); }
 
 .empty { margin: 24px 4px; padding: 20px 16px; text-align: center; color: var(--muted);
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -166,7 +171,7 @@ body.overlay { background: transparent; overflow: hidden; }
   border-radius: var(--radius); padding: 5px 10px; margin-top: 6px;
   animation: in .25s ease-out; transition: opacity .6s; }
 .overlay .msg.donation, .overlay .msg.sub { background: rgba(44, 37, 12, .85); border-color: var(--accent-line); }
-.overlay .msg .pill { width: 1.1em; height: 1.1em; font-size: .65em; }
+.overlay .msg .pill { width: 1.9em; height: 1.9em; font-size: .65em; } /* ≈1.25em of the message text */
 .overlay .msg .badge { font-size: .5em; }
 .overlay .msg.gone { opacity: 0; }
 @keyframes in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }

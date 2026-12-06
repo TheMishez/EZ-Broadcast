@@ -26,3 +26,5 @@ The exact version of every component in a release is listed in `plugins.lock.jso
 These programs are distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for details: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
 The EZGG Live name, EZGGco name and EZ logo are trademarks of EZGGco. "OBS" and the OBS logo are trademarks of the OBS Project and are not used in EZGG Live's branding.
+
+EZ Chat shows each platform's logo next to the messages that came from it, only to say where a message came from. Twitch, Kick, YouTube, Rumble and Razo and their logos are trademarks of their owners; EZGG Live is not affiliated with or endorsed by them. The Twitch, Kick, YouTube and Rumble marks are drawn from Simple Icons (https://simpleicons.org, CC0); the Razo mark is Razo's own app icon.
