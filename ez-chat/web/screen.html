@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EZ Screen</title>
+<link rel="stylesheet" href="chat.css">
+</head>
+<!--
+  Full-screen EZ scenes (1920 × 1080 Browser source). Set the text, countdown
+  and an extra line in the EZ Chat dock settings (Screens). Your socials come
+  from the chats you set up.
+    ?type=starting   Starting Soon, with a countdown (default)
+    ?type=brb        Be Right Back, with a countdown
+    ?type=ending     Thanks for Watching
+    ?type=bg         just the animated EZ background (Just Chatting)
+  Tick "Refresh browser when scene becomes active" so the countdown restarts.
+-->
+<body class="ez-screen">
+  <div class="screen-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <main id="screen" class="screen"></main>
+  <script src="chat.js"></script>
+  <script>EZChat.screen();</script>
+</body>
+</html>

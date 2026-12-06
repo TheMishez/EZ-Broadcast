@@ -29,6 +29,14 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 		r.URL.Path = "/alerts.html"
 		files.ServeHTTP(w, r)
 	})
+	mux.HandleFunc("/screen", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/screen.html"
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/frame", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/frame.html"
+		files.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("/goal", func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = "/goal.html"
 		files.ServeHTTP(w, r)
@@ -96,6 +104,7 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	addUpdateRoutes(mux, app)
 	addGoalRoutes(mux, app)
 	addEventRoutes(mux, app)
+	addScreenRoutes(mux, app)
 
 	// Show a chat message on stream (the dock's click-to-highlight), or hide it.
 	mux.HandleFunc("POST /api/highlight", func(w http.ResponseWriter, r *http.Request) {

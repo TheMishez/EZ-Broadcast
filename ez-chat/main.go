@@ -63,6 +63,7 @@ type Config struct {
 		Subs      GoalConfig `json:"subs"`
 		Donations GoalConfig `json:"donations"`
 	} `json:"goals"`
+	Screens ScreensConfig `json:"screens"`
 }
 
 // AlertStyle is how the alert box looks. Empty fields mean the EZ defaults.
@@ -211,7 +212,8 @@ type App struct {
 // save that only changes the alert look doesn't drop every connection.
 func sameSources(a, b Config) bool {
 	a.Alerts, b.Alerts = AlertStyle{}, AlertStyle{}
-	a.Goals = b.Goals // goals don't change which chats to connect to
+	a.Goals = b.Goals // goals and screens don't change which chats to connect to
+	a.Screens = b.Screens
 	a.Port, b.Port = 0, 0
 	return reflect.DeepEqual(a, b)
 }

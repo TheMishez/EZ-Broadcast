@@ -362,7 +362,7 @@
       inputs.forEach((i) => {
         if (i.name.startsWith("alerts.")) return;
         const v = get(cfg, i.name);
-        i.value = v == null || v === 0 ? "" : v;
+        i.value = v == null || (v === 0 && !/\.minutes$/.test(i.name)) ? "" : v;
       });
       fillAlertForm(cfg.alerts);
       const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
@@ -391,6 +391,16 @@
       alertsUrl.select();
       navigator.clipboard?.writeText(alertsUrl.value).catch(() => document.execCommand("copy"));
     };
+    // ---- screens: copy rows ----
+    for (const row of document.querySelectorAll("#screens .copy-row")) {
+      const url = row.querySelector("[data-url]");
+      url.value = location.origin + url.dataset.url;
+      row.querySelector("[data-copy]").onclick = () => {
+        url.select();
+        navigator.clipboard?.writeText(url.value).catch(() => document.execCommand("copy"));
+      };
+    }
+
     // ---- goals: progress is set right away; titles/targets save with Save ----
     const goalSets = [...document.querySelectorAll("#goals .goal-set")];
     async function loadGoals() {
@@ -615,6 +625,7 @@
       inputs.forEach((i) => {
         const v = i.value.trim();
         if (/^alerts\.(opacity|size|logo|width|mediaSize)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
+        else if (/^screens\.\w+\.minutes$/.test(i.name)) set(cfg, i.name, v === "" ? null : Math.max(0, parseInt(v, 10) || 0));
         else if (/^goals\.\w+\.target$/.test(i.name)) set(cfg, i.name, Math.max(0, parseFloat(v.replace(",", ".")) || 0));
         else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
         else set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
@@ -957,5 +968,73 @@
     });
   }
 
-  window.EZChat = { dock, overlay, alerts, highlight, goal };
+  // ------------------------------------------------------------------ screens
+  // Full-screen Starting Soon / BRB / Ending pages (and a plain EZ background)
+  // for the ready-made scenes. The countdown starts when OBS shows the scene
+  // (the browser source restarts when its scene goes live).
+  function screen() {
+    const q = new URLSearchParams(location.search);
+    const type = ["starting", "brb", "ending", "bg"].includes(q.get("type")) ? q.get("type") : "starting";
+    document.body.classList.add("screen-" + type);
+    const stage = document.getElementById("screen");
+    const started = Date.now();
+    let timer = 0;
+    function render(all) {
+      stage.textContent = "";
+      if (type === "bg") return;
+      const sc = all[type] || {};
+      const box = el("div", "screen-box");
+      const mark = el("img", "screen-mark");
+      mark.src = "ez-mark.png";
+      mark.alt = "EZ";
+      box.append(mark, el("h1", "screen-title", sc.title || ""));
+      if (sc.subtitle) box.append(el("p", "screen-sub", sc.subtitle));
+      const count = el("div", "screen-count");
+      box.append(count);
+      clearInterval(timer);
+      const total = (sc.minutes || 0) * 60;
+      const tick = () => {
+        if (!total) { count.hidden = true; return; }
+        const left = Math.max(0, Math.ceil(total - (Date.now() - started) / 1000));
+        const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
+        count.textContent = "";
+        if (left > 0) count.append(el("span", "screen-count-label", type === "brb" ? "Back in" : "Live in"), el("b", null, `${mm}:${ss}`));
+        else count.append(el("b", "soon", type === "brb" ? "Back any second…" : "Starting any second…"));
+      };
+      tick();
+      timer = setInterval(tick, 250);
+      if ((all.socials || []).length || all.extra) {
+        const row = el("div", "screen-socials");
+        for (const s of all.socials || []) {
+          const chip = el("span", "screen-social");
+          chip.append(el("span", `pill ${s.platform}`), el("span", null, s.handle));
+          row.append(chip);
+        }
+        if (all.extra) row.append(el("span", "screen-social extra", all.extra));
+        box.append(row);
+      }
+      stage.append(box);
+    }
+    function load() {
+      fetch("/api/screens", { cache: "no-store" }).then((r) => r.json()).then(render).catch(() => {});
+      fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+        .then((st) => applyAlertStyle(document.documentElement, st)).catch(() => {});
+    }
+    load();
+    connect((ev) => { if (ev.type === "settings") load(); });
+  }
+
+  // ------------------------------------------------------------------ frame
+  // A webcam border in the alert colors. Put it over the webcam, same size.
+  function frame() {
+    const label = new URLSearchParams(location.search).get("label");
+    if (label) document.getElementById("frame-label").textContent = label;
+    else document.getElementById("frame-label").remove();
+    const load = () => fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
+      .then((st) => applyAlertStyle(document.documentElement, st)).catch(() => {});
+    load();
+    connect((ev) => { if (ev.type === "settings") load(); });
+  }
+
+  window.EZChat = { dock, overlay, alerts, highlight, goal, screen, frame };
 })();
