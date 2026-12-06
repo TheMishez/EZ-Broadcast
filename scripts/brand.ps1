@@ -43,7 +43,7 @@ $RceditUrl = 'https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit
 $RceditSha = '3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a'
 
 if (-not (Test-Path (Join-Path $ObsBin 'obs64.exe'))) { throw "build/obs not staged. Run scripts/fetch.ps1 first." }
-foreach ($tool in 'cl', 'lib', 'dumpbin', 'rc', 'cvtres', 'cmake') {
+foreach ($tool in 'cl', 'lib', 'dumpbin', 'rc', 'cvtres', 'mt', 'cmake') {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
     throw "'$tool' not found. Run this from a Visual Studio x64 developer PowerShell."
   }
@@ -139,11 +139,24 @@ if ((Get-AuthenticodeSignature $exe).Status -ne 'NotSigned') {
   if ($LASTEXITCODE) { throw "signtool remove failed" }
 }
 $rcedit = Get-Verified $RceditUrl (Join-Path $Cache 'rcedit-x64.exe') $RceditSha
+# OBS's manifest (Windows 10 compatibility etc.) must survive: Chromium's GPU drawing
+# in browser docks/sources depends on it. Saved here, compared after rcedit.
+$manBefore = Join-Path $Build 'obs64.manifest.orig'
+$manAfter  = Join-Path $Build 'obs64.manifest.patched'
+mt -nologo "-inputresource:$exe;#1" "-out:$manBefore" | Out-Null
+if ($LASTEXITCODE) { throw "mt.exe couldn't read obs64.exe's manifest" }
 & $rcedit $exe --set-icon $Icon `
   --set-version-string FileDescription $AppName `
   --set-version-string ProductName $AppName `
   --set-version-string CompanyName 'EZGGco'
 if ($LASTEXITCODE) { throw "rcedit failed on obs64.exe" }
+mt -nologo "-inputresource:$exe;#1" "-out:$manAfter" | Out-Null
+if ($LASTEXITCODE) { throw "obs64.exe lost its manifest after rcedit" }
+if ((Get-FileHash $manBefore).Hash -ne (Get-FileHash $manAfter).Hash) {
+  Write-Host (Get-Content $manAfter -Raw)
+  throw "obs64.exe's manifest changed after rcedit"
+}
+Write-Host "  manifest intact"
 
 # ---------------------------------------------------------------- 3. EZ Chat resources
 Write-Host "EZ Chat icon + version info"
