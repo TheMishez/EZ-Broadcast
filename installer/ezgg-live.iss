@@ -39,7 +39,7 @@ Name: "custom";      Description: "Choose plugins"; Flags: iscustom
 [Components]
 Name: "core"; Description: "EZGG Live core (OBS Studio {#ObsVersion} + EZ look, profile & scenes)"; Types: recommended full custom; Flags: fixed
 Name: "ezchat"; Description: "EZ Chat - every chat in one dock, an on-stream chat overlay and alerts"; Types: recommended full
-Name: "overlays"; Description: "EZ overlay pack - EZGG animated alerts and a stinger transition"; Types: recommended full
+Name: "overlays"; Description: "EZ overlay pack - EZGG stinger transitions (wipe and glass shatter) and animated alerts"; Types: recommended full
 
 #include "..\build\components.iss"
 
@@ -57,11 +57,10 @@ Source: "..\branding\ezgg-live.ico"; DestDir: "{app}"; Components: core; Flags: 
 Source: "{#BuildDir}\brand\*"; DestDir: "{app}"; Components: core; Flags: recursesubdirs createallsubdirs ignoreversion
 ; EZ Chat helper (serves the chat dock/overlay on 127.0.0.1 and launches OBS)
 Source: "{#BuildDir}\ez-chat\ez-chat.exe"; DestDir: "{app}\ez-chat"; Components: ezchat; Flags: ignoreversion
-; EZ overlay pack: the stinger (set up as a transition in [Code]) and one animated alert per alert type
+; EZ overlay pack: the stingers (set up as transitions in [Code]) and one animated alert per
+; alert type, which EZ Chat's "Use the EZ overlay pack" button copies in
 Source: "..\overlays\stinger\*"; DestDir: "{app}\overlays\stinger"; Components: overlays; Flags: ignoreversion
 Source: "..\overlays\alerts\*"; DestDir: "{app}\overlays\alerts"; Components: overlays; Flags: ignoreversion
-; ...and EZ Chat's alerts start with them, unless the user already has alert images
-Source: "..\overlays\alerts\*"; DestDir: "{app}\ez-chat\images"; Components: overlays and ezchat; Check: NoAlertImagesYet; Flags: ignoreversion uninsneveruninstall
 
 [Icons]
 ; With EZ Chat: shortcut starts ez-chat.exe, which starts OBS and quits when OBS closes.
@@ -105,15 +104,6 @@ Type: filesandordirs; Name: "{app}\plugins"
 Type: filesandordirs; Name: "{app}\overlays"
 
 [Code]
-var
-  FreshAlertImages: Boolean;
-
-// The images folder doesn't exist until EZ Chat (or this installer) puts an alert image in it.
-function NoAlertImagesYet: Boolean;
-begin
-  Result := FreshAlertImages;
-end;
-
 // A path as a JSON string body: forward slashes, and \uXXXX for anything outside
 // ASCII so the scene file (UTF-8, read and written here as raw bytes) stays valid.
 function JsonPath(const S: String): String;
@@ -136,43 +126,59 @@ begin
   end;
 end;
 
-// Adds the EZ stinger to the EZGG Live scene collection's transitions and makes it
-// the current one if the user was still on the default Fade. Runs once: skipped if
-// the scene collection already mentions the stinger file.
-procedure AddStinger;
+// Adds one stinger to the transitions list of the scene collection in S, unless
+// it's already there. FileName is the stinger's file name in {app}\overlays\stinger;
+// Point is OBS's transition point in milliseconds (when the next scene is cut in).
+function AddTransition(var S: AnsiString; const Name, FileName: String; Point: Integer): Boolean;
 var
-  F: String;
-  S, Entry: AnsiString;
+  Entry: AnsiString;
   P: Integer;
 begin
-  F := ExpandConstant('{app}\config\obs-studio\basic\scenes\EZGG_Live.json');
-  if not LoadStringFromFile(F, S) then
-    Exit;
-  if Pos('ez-stinger.webm', S) > 0 then
+  Result := False;
+  if Pos(FileName, S) > 0 then
     Exit;
   P := Pos('"transitions": [', S);
   if P = 0 then
     Exit;
   P := P + Length('"transitions": [');
-  Entry := '{"name": "EZ Stinger", "id": "obs_stinger_transition", "settings": {"path": "' +
-    JsonPath(ExpandConstant('{app}\overlays\stinger\ez-stinger.webm')) +
-    '", "tp_type": 0, "transition_point": 650, "audio_fade_style": 0}}';
+  Entry := '{"name": "' + Name + '", "id": "obs_stinger_transition", "settings": {"path": "' +
+    JsonPath(ExpandConstant('{app}\overlays\stinger\') + FileName) +
+    '", "tp_type": 0, "transition_point": ' + IntToStr(Point) + ', "audio_fade_style": 0}}';
   if Copy(S, P, 1) <> ']' then
     Entry := Entry + ',';
   Insert(Entry, S, P);
-  P := Pos('"current_transition": "Fade"', S);
-  if P > 0 then
+  Result := True;
+end;
+
+// Adds the EZ stingers to the EZGG Live scene collection, and makes EZ Stinger the
+// current transition the first time if the user was still on the default Fade.
+procedure AddStingers;
+var
+  F: String;
+  S: AnsiString;
+  Changed: Boolean;
+  P: Integer;
+begin
+  F := ExpandConstant('{app}\config\obs-studio\basic\scenes\EZGG_Live.json');
+  if not LoadStringFromFile(F, S) then
+    Exit;
+  Changed := AddTransition(S, 'EZ Shatter', 'ez-shatter.webm', 600);
+  if AddTransition(S, 'EZ Stinger', 'ez-stinger.webm', 650) then
   begin
-    Delete(S, P, Length('"current_transition": "Fade"'));
-    Insert('"current_transition": "EZ Stinger"', S, P);
+    Changed := True;
+    P := Pos('"current_transition": "Fade"', S);
+    if P > 0 then
+    begin
+      Delete(S, P, Length('"current_transition": "Fade"'));
+      Insert('"current_transition": "EZ Stinger"', S, P);
+    end;
   end;
-  SaveStringToFile(F, S, False);
+  if Changed then
+    SaveStringToFile(F, S, False);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssInstall then
-    FreshAlertImages := not DirExists(ExpandConstant('{app}\ez-chat\images'));
   if (CurStep = ssPostInstall) and WizardIsComponentSelected('overlays') then
-    AddStinger;
+    AddStingers;
 end;

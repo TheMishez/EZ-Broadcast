@@ -1,0 +1,143 @@
+<!doctype html>
+<!-- EZ Shatter stinger: an EZGG panel rises from the bottom, cracks from the
+     middle and shatters like glass into the next scene. Drawn one frame at a
+     time by make_overlays.js (window.render(t)). -->
+<html><head><meta charset="utf-8"><style>
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+canvas { display: block; }
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const W = 1920, H = 1080, CX = 960, CY = 520;
+const Y = "#fbc50d", G = "#aeaeae", K = "#0c0c0e";
+const ctx = document.getElementById("c").getContext("2d");
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const outCubic = (u) => 1 - Math.pow(1 - u, 3);
+
+// Seeded random, so every render of the pack is the same.
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// Timeline (seconds)
+const RISE = 0.42, CRACK = 0.66, BREAK = 0.8;
+window.DURATION = 1.7;
+
+// ---- the panel: black, brand stripes on its top edge, the EZGG logo in the middle
+const logo = new Image();
+logo.src = "../../ezgg-logo-source.png";
+const panel = document.createElement("canvas");
+panel.width = W; panel.height = H;
+function drawPanel(shine) {
+  const p = panel.getContext("2d");
+  p.clearRect(0, 0, W, H);
+  p.fillStyle = K; p.fillRect(0, 0, W, H);
+  // faint diagonal texture
+  p.save(); p.globalAlpha = 0.05; p.strokeStyle = "#fff"; p.lineWidth = 40;
+  for (let x = -H; x < W + H; x += 140) { p.beginPath(); p.moveTo(x, H); p.lineTo(x + H * 0.25, 0); p.stroke(); }
+  p.restore();
+  p.fillStyle = Y; p.fillRect(0, 0, W, 14);
+  p.fillStyle = G; p.fillRect(0, 22, W, 6);
+  p.fillStyle = Y; p.fillRect(0, H - 14, W, 14);
+  const lw = 1000, lh = lw * logo.naturalHeight / logo.naturalWidth;
+  p.drawImage(logo, CX - lw / 2, CY - lh / 2, lw, lh);
+  if (shine > 0 && shine < 1) {
+    // a light sweep across the logo only
+    p.save(); p.globalCompositeOperation = "source-atop";
+    const x = CX - lw / 2 - 300 + (lw + 600) * shine;
+    const g = p.createLinearGradient(x - 120, 0, x + 120, 0);
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    p.fillStyle = g;
+    p.beginPath(); p.rect(CX - lw / 2, CY - lh / 2, lw, lh); p.clip();
+    p.fillRect(CX - lw / 2, CY - lh / 2, lw, lh);
+    p.restore();
+  }
+}
+
+// ---- the crack pattern: rays out of the impact point, crossed by uneven rings
+const RAYS = 15, RINGS = [0, 70, 190, 360, 600, 900, 1350, 1900];
+const ang = [];
+for (let i = 0; i < RAYS; i++) ang.push((i + 0.15 + rnd() * 0.7) / RAYS * Math.PI * 2);
+const pts = RINGS.map((r, j) => ang.map((a) => {
+  const rr = j === 0 ? 0 : r * (0.8 + rnd() * 0.4);
+  const aa = a + (j ? (rnd() - 0.5) * 0.12 : 0);
+  return [CX + Math.cos(aa) * rr, CY + Math.sin(aa) * rr];
+}));
+const shards = [];
+for (let j = 0; j + 1 < RINGS.length; j++) {
+  for (let i = 0; i < RAYS; i++) {
+    const k = (i + 1) % RAYS;
+    const quad = j === 0 ? [pts[0][i], pts[1][i], pts[1][k]] : [pts[j][i], pts[j + 1][i], pts[j + 1][k], pts[j][k]];
+    // split most outer cells in two, corner to corner, so pieces look like glass
+    const parts = quad.length === 4 && rnd() < 0.75
+      ? (rnd() < 0.5 ? [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]] : [[quad[0], quad[1], quad[3]], [quad[1], quad[2], quad[3]]])
+      : [quad];
+    for (const poly of parts) {
+      const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+      const dx = cx - CX, dy = cy - CY, d = Math.hypot(dx, dy) || 1;
+      const speed = 700 + 900 * rnd() + 500 * (1 - Math.min(1, d / 1200));
+      shards.push({ poly, cx, cy, d,
+        vx: dx / d * speed + (rnd() - 0.5) * 300, vy: dy / d * speed * 0.8 - 250 * rnd(),
+        spin: (rnd() - 0.5) * 7, tilt: (rnd() - 0.5) * 2.2, delay: d / 4500 });
+    }
+  }
+}
+
+function tracePoly(poly) {
+  ctx.beginPath(); ctx.moveTo(poly[0][0], poly[0][1]);
+  for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
+  ctx.closePath();
+}
+
+window.render = (t) => {
+  ctx.clearRect(0, 0, W, H);
+  drawPanel(clamp((t - 0.36) / 0.35));
+  if (t < BREAK) {
+    // rise up from the bottom
+    const y = H * (1 - outCubic(clamp(t / RISE)));
+    ctx.drawImage(panel, 0, y);
+    if (y > 0) { ctx.fillStyle = Y; ctx.fillRect(0, y - 8, W, 8); }
+    if (t >= CRACK) {
+      // cracks spread out from the impact point
+      const k = clamp((t - CRACK) / (BREAK - CRACK - 0.03));
+      ctx.save();
+      ctx.lineCap = "round";
+      for (const s of shards) {
+        if (s.d > 1500 * outCubic(k)) continue;
+        tracePoly(s.poly);
+        ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.strokeStyle = "rgba(251,197,13,.35)"; ctx.lineWidth = 6; ctx.stroke();
+      }
+      // impact flash
+      const f = 1 - clamp((t - CRACK) / 0.12);
+      if (f > 0) {
+        const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, 260);
+        g.addColorStop(0, `rgba(255,255,255,${0.9 * f})`); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g; ctx.fillRect(CX - 260, CY - 260, 520, 520);
+      }
+      ctx.restore();
+    }
+    return;
+  }
+  // shatter: each piece flies out from the middle, spins, falls and fades
+  for (const s of shards) {
+    const u = Math.max(0, t - BREAK - s.delay);
+    const x = s.vx * u, y = s.vy * u + 1900 * u * u;
+    const alpha = 1 - clamp((t - BREAK - 0.35) / 0.5);
+    if (alpha <= 0) continue;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(s.cx + x, s.cy + y);
+    ctx.rotate(s.spin * u);
+    ctx.scale(1 - Math.min(0.6, Math.abs(s.tilt) * u), 1);
+    ctx.translate(-s.cx, -s.cy);
+    tracePoly(s.poly);
+    ctx.save(); ctx.clip(); ctx.drawImage(panel, 0, 0);
+    // a glint on each piece as it turns
+    ctx.fillStyle = `rgba(255,255,255,${0.12 * Math.abs(Math.sin(s.spin * u * 2))})`; ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.restore();
+  }
+};
+window.ready = new Promise((r) => { logo.onload = () => { window.render(0); r(); }; });
+</script></body></html>

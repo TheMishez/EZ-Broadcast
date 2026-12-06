@@ -14,30 +14,54 @@ const path = require("path");
 const here = __dirname;
 const out = path.resolve(process.argv[2] || path.join(here, "../../../overlays"));
 
-// A whoosh for the stinger: noise swept up then down through a resonant filter,
-// with a low thump when the screen is covered.
-function whoosh(file, seconds, rate = 48000) {
-  const n = Math.round(seconds * rate);
+const RATE = 48000;
+let seed = 1;
+const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff) - 1;
+
+// A swept noise "whoosh": noise through a band-pass whose center rises and falls
+// over [from, to] seconds. Returns a function of time.
+function sweep(from, to, peakHz, gain) {
+  let lp = 0, bp = 0;
+  return (t) => {
+    if (t < from || t > to + 0.6) return 0;
+    const k = (t - from) / (to - from);
+    const env = k < 0.6 ? Math.pow(k / 0.6, 2) : Math.exp(-(k - 0.6) * (to - from) * 7);
+    const f = 2 * Math.sin(Math.PI * (300 + peakHz * Math.sin(Math.PI * Math.min(1, k))) / RATE);
+    lp += f * bp; const hp = rnd() - lp - 0.35 * bp; bp += f * hp;
+    return bp * env * gain;
+  };
+}
+const thump = (at, hz, gain) => (t) => (t < at ? 0 : gain * Math.sin(2 * Math.PI * hz * (t - at)) * Math.exp(-(t - at) * 9));
+
+// Breaking glass: a bright noise burst plus many short high pings that scatter.
+function glass(at) {
+  let hpPrev = 0, xPrev = 0;
+  const pings = [];
+  for (let i = 0; i < 40; i++) pings.push({ t: at + 0.6 * Math.pow((rnd() + 1) / 2, 1.8), hz: 2400 + 5200 * (rnd() + 1) / 2, a: 0.04 + 0.08 * (rnd() + 1) / 2, d: 18 + 30 * (rnd() + 1) / 2 });
+  return (t) => {
+    let s = 0;
+    if (t >= at) {
+      const x = rnd(); hpPrev = 0.85 * (hpPrev + x - xPrev); xPrev = x; // high-pass
+      s += hpPrev * 0.55 * Math.exp(-(t - at) * 11);
+    }
+    for (const p of pings) if (t >= p.t && t < p.t + 0.3) s += p.a * Math.sin(2 * Math.PI * p.hz * (t - p.t)) * Math.exp(-(t - p.t) * p.d);
+    return s;
+  };
+}
+
+function writeWav(file, seconds, parts) {
+  const n = Math.round(seconds * RATE);
   const pcm = Buffer.alloc(n * 4);
-  let seed = 1, lp = 0, bp = 0;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff) - 1;
   for (let i = 0; i < n; i++) {
-    const t = i / rate;
-    const env = t < 0.5 ? Math.pow(t / 0.5, 2) : Math.exp(-(t - 0.5) * 5.5);
-    const cutoff = 300 + 3500 * Math.sin(Math.PI * Math.min(1, t / 1.1));
-    const f = 2 * Math.sin(Math.PI * cutoff / rate);
-    const x = rnd();
-    // state-variable filter (band-pass)
-    lp += f * bp; const hp = x - lp - 0.35 * bp; bp += f * hp;
-    let s = bp * env * 0.55;
-    const tk = t - 0.52;
-    if (tk > 0) s += 0.6 * Math.sin(2 * Math.PI * 55 * tk) * Math.exp(-tk * 9);
+    const t = i / RATE;
+    let s = 0;
+    for (const p of parts) s += p(t);
     s = Math.tanh(s * 1.2);
-    // right channel a touch quieter for a little width
     const v = Math.max(-1, Math.min(1, s)) * 32767;
     pcm.writeInt16LE(v | 0, i * 4);
-    pcm.writeInt16LE((0.85 * v) | 0, i * 4 + 2);
+    pcm.writeInt16LE((0.85 * v) | 0, i * 4 + 2); // right a touch quieter, for a little width
   }
+  const rate = RATE;
   const hdr = Buffer.alloc(44);
   hdr.write("RIFF", 0); hdr.writeUInt32LE(36 + pcm.length, 4); hdr.write("WAVE", 8);
   hdr.write("fmt ", 12); hdr.writeUInt32LE(16, 16); hdr.writeUInt16LE(1, 20); hdr.writeUInt16LE(2, 22);
@@ -49,7 +73,7 @@ function whoosh(file, seconds, rate = 48000) {
 async function frames(browser, page, size, fps, dir) {
   const p = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
   await p.goto("file://" + path.join(here, page));
-  await p.evaluate(() => document.fonts.ready);
+  await p.evaluate(() => Promise.all([document.fonts.ready, window.ready]));
   await p.waitForTimeout(300);
   const total = Math.round((await p.evaluate(() => window.DURATION)) * fps);
   for (let i = 0; i < total; i++) {
@@ -72,13 +96,21 @@ function encode(dir, fps, file, extra = []) {
   const browser = await chromium.launch();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ez-overlays-"));
 
-  const sd = path.join(tmp, "stinger");
-  fs.mkdirSync(sd);
-  const n = await frames(browser, "stinger.html", { width: 1920, height: 1080 }, 60, sd);
-  whoosh(path.join(tmp, "whoosh.wav"), n / 60);
-  encode(sd, 60, path.join(out, "stinger", "ez-stinger.webm"),
-    ["-i", path.join(tmp, "whoosh.wav"), "-c:a", "libopus", "-b:a", "128k", "-shortest"]);
-  console.log("stinger:", n, "frames");
+  const stingers = [
+    // The wipe: one whoosh, and a thump when the screen is covered.
+    ["stinger.html", "ez-stinger", [sweep(0, 1.1, 3500, 0.55), thump(0.52, 55, 0.6)]],
+    // The shatter: a whoosh as the panel rises, a knock as it cracks, then glass.
+    ["shatter.html", "ez-shatter", [sweep(0, 0.45, 2600, 0.45), thump(0.42, 60, 0.45), thump(0.66, 90, 0.35), glass(0.8), thump(0.8, 50, 0.5)]],
+  ];
+  for (const [page, name, sound] of stingers) {
+    const d = path.join(tmp, name);
+    fs.mkdirSync(d);
+    const n = await frames(browser, page, { width: 1920, height: 1080 }, 60, d);
+    writeWav(path.join(tmp, name + ".wav"), n / 60, sound);
+    encode(d, 60, path.join(out, "stinger", name + ".webm"),
+      ["-i", path.join(tmp, name + ".wav"), "-c:a", "libopus", "-b:a", "128k", "-shortest"]);
+    console.log(`${name}:`, n, "frames");
+  }
 
   for (const ev of ["sub", "gift", "donation", "raid"]) {
     const d = path.join(tmp, ev);

@@ -297,11 +297,11 @@ func TestAlertMediaPerEvent(t *testing.T) {
 	if rec := do("GET", "/alert-media/raid", nil); rec.Code != 404 {
 		t.Fatalf("after remove: %d", rec.Code)
 	}
-	if d := (AlertStyle{}).withDefaults(); d.Layout != "above" || *d.MediaSize != 200 || !*d.Box {
+	if d := (AlertStyle{}).withDefaults(); d.Layout != "above" || *d.MediaSize != 200 || !*d.Box || !*d.Animate {
 		t.Fatalf("media defaults: %+v", d)
 	}
 	off, tiny := false, 5
-	if v := (AlertStyle{Layout: "over", Box: &off, MediaSize: &tiny}).withDefaults(); v.Layout != "over" || *v.Box || *v.MediaSize != 200 {
+	if v := (AlertStyle{Layout: "over", Box: &off, Animate: &off, MediaSize: &tiny}).withDefaults(); v.Layout != "over" || *v.Box || *v.Animate || *v.MediaSize != 200 {
 		t.Fatalf("media settings: %+v", v)
 	}
 }

@@ -27,8 +27,10 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (subs, bits, Super Chats, rants, TikTok gifts, raids) with your own image or GIF per event, text layout, colors, sizes and sounds. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
 
 Plus the **EZ overlay pack** (ticked by default), in EZGGco black, grey and yellow:
-- **EZ Stinger:** a 1080p60 transparent wipe with the EZGG logo and a whoosh. The installer adds it to the EZGG Live scene collection as the *EZ Stinger* transition and makes it the current one (if you were still on the default Fade).
-- **Animated alerts:** one for subs, gifted subs, donations and raids, as transparent WebM. On a fresh install EZ Chat's alerts start with them; **Use the EZ overlay pack** in EZ Chat's settings brings them back any time.
+- **EZ Stinger:** a 1080p60 transparent wipe with the EZGG logo and a whoosh.
+- **EZ Shatter:** a black EZGG panel rises up, cracks from the middle and shatters like glass into the next scene, with a glass-break sound.
+- The installer adds both to the EZGG Live scene collection as *EZ Stinger* and *EZ Shatter* transitions, and makes EZ Stinger the current one (if you were still on the default Fade).
+- **Animated alerts** (optional): one for subs, gifted subs, donations and raids. EZ Chat's own EZ alert box is the default; **Use the EZ overlay pack** in EZ Chat's settings switches to these.
 
 The files go in the `overlays` folder of the install. They're made by `branding/tools/overlays/make_overlays.js` (see [Overlay pack](#overlay-pack)).
 
@@ -63,7 +65,7 @@ ez-chat/              EZ Chat helper app (Go, no dependencies)
 
 ## Overlay pack
 
-The stinger and alert animations are HTML pages (`branding/tools/overlays/stinger.html`, `alert.html`) drawn frame by frame in headless Chromium and encoded to WebM (VP9 with alpha) by ffmpeg. To change them, edit the pages and run:
+The stingers and alert animations are HTML pages (`branding/tools/overlays/stinger.html`, `shatter.html`, `alert.html`) drawn frame by frame in headless Chromium and encoded to WebM (VP9 with alpha) by ffmpeg. To change them, edit the pages and run:
 
 ```
 node branding/tools/overlays/make_overlays.js
