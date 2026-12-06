@@ -1,6 +1,24 @@
+<p align="center"><img src="docs/ezgg-live-logo.png" alt="EZGG Live" width="420"></p>
+
+<p align="center"><b><a href="https://themishez.github.io/EZ-Broadcast/">Download EZGG Live</a></b> · <a href="https://github.com/TheMishez/EZ-Broadcast/releases/latest">Latest release</a> · Windows 10/11, 64-bit</p>
+
 # EZGG Live
 
 Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked set of plugins and a sensible default profile, in one installer. No bloat: users tick only the plugins they want.
+
+## Screenshots
+
+| EZ Chat: every chat in one dock | Alerts on stream |
+|---|---|
+| <img src="docs/screenshots/ez-chat.jpg" alt="The EZ Chat dock with Twitch, YouTube, Kick, Rumble, Razo and TikTok chat, each with its platform's logo" width="380"> | <img src="docs/screenshots/alert-on-stream.jpg" alt="An EZ Chat alert on stream" width="480"> |
+
+| Alert settings | EZ overlay pack |
+|---|---|
+| <img src="docs/screenshots/alert-settings.jpg" alt="EZ Chat's alert settings with colors, sizes, image or GIF, text position and a live preview" width="300"> | <img src="docs/screenshots/overlay-pack.jpg" alt="The EZ Stinger and EZ Shatter transitions, and the animated EZ alerts" width="560"> |
+
+| EZ Stinger | EZ Shatter |
+|---|---|
+| <img src="docs/screenshots/ez-stinger.gif" alt="The EZ Stinger: yellow, grey and black panels wipe across with the EZGG logo" width="420"> | <img src="docs/screenshots/ez-shatter.gif" alt="The EZ Shatter: an EZGG panel rises, cracks and shatters like glass into the next scene" width="420"> |
 
 > EZGG Live is based on OBS Studio and is not affiliated with the OBS Project. We don't use the OBS name or logo in our branding.
 
