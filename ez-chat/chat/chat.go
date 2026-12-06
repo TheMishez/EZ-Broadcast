@@ -63,7 +63,7 @@ type Connector interface {
 const historySize = 200
 
 type Event struct {
-	Type    string   `json:"type"` // "message" | "status" | "clear"
+	Type    string   `json:"type"` // "message" | "status" | "clear" | "live" | "test-alert"
 	Message *Message `json:"message,omitempty"`
 	Status  *Status  `json:"status,omitempty"`
 }
@@ -96,6 +96,14 @@ func (h *Hub) SetStatus(s Status) {
 	h.mu.Lock()
 	h.statuses[s.Platform] = s
 	h.broadcastLocked(Event{Type: "status", Status: &s})
+	h.mu.Unlock()
+}
+
+// Broadcast sends an event to everyone connected without keeping it in the
+// history (e.g. a test alert from the settings page).
+func (h *Hub) Broadcast(e Event) {
+	h.mu.Lock()
+	h.broadcastLocked(e)
 	h.mu.Unlock()
 }
 

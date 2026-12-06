@@ -207,3 +207,21 @@ func TestRazoChannelName(t *testing.T) {
 		}
 	}
 }
+
+func TestKickSubEvents(t *testing.T) {
+	m, ok := kickSubEvent(`App\Events\SubscriptionEvent`, `{"chatroom_id":1,"username":"ana","months":3}`, "ez")
+	if !ok || m.Kind != "sub" || m.User != "ana" || m.Parts[0].Text != "subscribed for 3 months!" {
+		t.Fatalf("sub: %+v %v", m, ok)
+	}
+	m, ok = kickSubEvent(`App\Events\GiftedSubscriptionsEvent`, `{"chatroom_id":1,"gifted_usernames":["a","b","c"],"gifter_username":"bo"}`, "ez")
+	if !ok || m.User != "bo" || m.Parts[0].Text != "gifted 3 subs!" {
+		t.Fatalf("gift: %+v %v", m, ok)
+	}
+	m, ok = kickSubEvent(`App\Events\GiftedSubscriptionsEvent`, `{"gifted_usernames":["a"],"gifter_username":"bo"}`, "ez")
+	if !ok || m.Parts[0].Text != "gifted a sub to a!" {
+		t.Fatalf("single gift: %+v", m)
+	}
+	if _, ok := kickSubEvent(`App\Events\SubscriptionEvent`, `{}`, "ez"); ok {
+		t.Fatal("empty sub event should be ignored")
+	}
+}

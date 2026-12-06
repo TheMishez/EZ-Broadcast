@@ -17,6 +17,7 @@ Twitch, Kick, YouTube, Rumble, Razo and TikTok chat in one place, for EZGG Live.
    - **TikTok:** your `@username`, plus a free API key from [eulerstream.com](https://www.eulerstream.com) (sign up, then copy the key from your dashboard). TikTok has no official chat API; Euler Stream opens TikTok's chat connection for EZ Chat, so your username goes through their service.
 5. **Click Save.** A status chip appears per platform: **yellow** = connected, **pulsing** = connecting or waiting for you to go live, **red** = problem (hover it for details).
 6. **Optional, chat on stream:** in ⚙, copy the overlay URL, then in OBS add a **Browser** source with that URL (e.g. 400 × 600).
+7. **Optional, alerts on stream:** in ⚙, copy the alerts URL and add it as another **Browser** source (e.g. 800 × 300, tick *Control audio via OBS*). One box pops up for subs, gifted subs, bits, Super Chats and memberships, Rumble rants and TikTok gifts from every platform, with a short chime. **Test alert** in ⚙ shows one. URL options: `?duration=10` (seconds on screen), `?sound=0` (no chime), `?volume=0.3`, `?platforms=twitch,tiktok`.
 
 The **?** button in the panel shows this guide inside OBS too.
 
@@ -40,6 +41,10 @@ The **?** button in the panel shows this guide inside OBS too.
   - `fade=N` hides messages after N seconds (`0` = never)
   - `platforms=twitch,kick` shows only those platforms
   - `size=24` sets the font size in px
+- **Alerts:** add an OBS **Browser** source with `http://127.0.0.1:17770/alerts`. Shows one pop-up at a time for subs, gifts, bits, Super Chats and rants (only new ones: reloading the source doesn't replay old alerts).
+  - `duration=N` seconds each alert stays up (default 7)
+  - `sound=0` no chime, `volume=0.3` quieter chime
+  - `platforms=twitch,kick` only those platforms
 
 `ez-chat.exe` is a small local server (it only listens on `127.0.0.1`). The EZGG Live shortcut runs `ez-chat.exe --launch-obs`, which starts OBS and quits when OBS closes. If you start `obs64.exe` directly, the dock will be blank until EZ Chat is running.
 

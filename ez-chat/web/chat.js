@@ -195,6 +195,8 @@
     const inputs = settings.querySelectorAll("input[name]");
     const overlayUrl = document.getElementById("overlay-url");
     overlayUrl.value = `${location.origin}/overlay?fade=30`;
+    const alertsUrl = document.getElementById("alerts-url");
+    alertsUrl.value = `${location.origin}/alerts`;
 
     function get(obj, path) { return path.split(".").reduce((o, k) => (o ? o[k] : undefined), obj); }
     function set(obj, path, v) {
@@ -239,6 +241,16 @@
     document.getElementById("copy-overlay").onclick = () => {
       overlayUrl.select();
       navigator.clipboard?.writeText(overlayUrl.value).catch(() => document.execCommand("copy"));
+    };
+    document.getElementById("copy-alerts").onclick = () => {
+      alertsUrl.select();
+      navigator.clipboard?.writeText(alertsUrl.value).catch(() => document.execCommand("copy"));
+    };
+    const testBtn = document.getElementById("test-alert");
+    testBtn.onclick = async () => {
+      const ok = await fetch("/api/test-alert", { method: "POST" }).then((r) => r.ok).catch(() => false);
+      testBtn.textContent = ok ? "Sent ✓" : "Failed";
+      setTimeout(() => (testBtn.textContent = "Test alert"), 2000);
     };
     document.getElementById("save").onclick = async () => {
       const cfg = {};
@@ -286,5 +298,103 @@
     });
   }
 
-  window.EZChat = { dock, overlay };
+  // ------------------------------------------------------------------ alerts
+  // One pop-up at a time for subs, gifts, bits, Super Chats, rants and other
+  // money events from every platform. Only new events: the server sends a
+  // "live" marker after replaying history, so reloading OBS doesn't replay alerts.
+  function alerts() {
+    const q = new URLSearchParams(location.search);
+    const seconds = Math.max(2, parseFloat(q.get("duration") ?? "7") || 7);
+    const volume = Math.min(1, Math.max(0, parseFloat(q.get("volume") ?? "0.5")));
+    const sound = q.get("sound") !== "0" && volume > 0;
+    const only = (q.get("platforms") || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const stage = document.getElementById("stage");
+    const queue = [];
+    const seen = new Set();
+    let live = false;
+    let showing = false;
+    let audio = null;
+
+    function chime() {
+      if (!sound) return;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        const t = audio.currentTime;
+        [[784, 0], [1047, 0.12], [1319, 0.24]].forEach(([f, d]) => {
+          const o = audio.createOscillator(), g = audio.createGain();
+          o.type = "triangle";
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0, t + d);
+          g.gain.linearRampToValueAtTime(volume * 0.35, t + d + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.6);
+          o.connect(g).connect(audio.destination);
+          o.start(t + d);
+          o.stop(t + d + 0.65);
+        });
+      } catch (_) { /* no audio: show the alert anyway */ }
+    }
+
+    function card(m) {
+      const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
+      const box = el("div", `alert p-${m.platform}`);
+      const logo = el("span", `pill ${m.platform}`, p.letter);
+      logo.title = p.name;
+      const head = el("div", "alert-head");
+      const user = el("span", "user", m.user || "Someone");
+      user.style.color = nameColor(m);
+      head.append(user);
+      if (m.amount) head.append(el("span", "amount", m.amount));
+      const body = el("div", "alert-body");
+      body.append(head);
+      const text = el("div", "alert-text");
+      for (const part of m.parts || []) {
+        if (part.type === "emote" && part.url && safeEmote(part.url)) {
+          const img = el("img", "emote");
+          img.src = part.url;
+          img.alt = part.text || "";
+          text.append(img);
+        } else {
+          text.append(document.createTextNode(part.text || ""));
+        }
+      }
+      if (text.childNodes.length) body.append(text);
+      box.append(logo, body);
+      return box;
+    }
+
+    function next() {
+      if (showing || !queue.length) return;
+      showing = true;
+      const box = card(queue.shift());
+      stage.append(box);
+      requestAnimationFrame(() => box.classList.add("in"));
+      chime();
+      setTimeout(() => {
+        box.classList.remove("in");
+        box.classList.add("out");
+        setTimeout(() => { box.remove(); showing = false; next(); }, 600);
+      }, seconds * 1000);
+    }
+
+    function add(m) {
+      if (only.length && !only.includes(m.platform)) return;
+      const key = `${m.platform}:${m.id}`;
+      if (m.id && seen.has(key)) return;
+      if (m.id) seen.add(key);
+      queue.push(m);
+      next();
+    }
+
+    const es = connect((ev) => {
+      if (ev.type === "live") { live = true; return; }
+      if (ev.type === "test-alert" && ev.message) { add(ev.message); return; }
+      if (ev.type !== "message" || !live) return;
+      const m = ev.message;
+      if (m.kind === "sub" || m.kind === "donation") add(m);
+    });
+    // A reconnect replays history again before its own "live" marker.
+    es.addEventListener("open", () => { live = false; });
+  }
+
+  window.EZChat = { dock, overlay, alerts };
 })();

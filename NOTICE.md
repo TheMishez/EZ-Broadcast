@@ -20,6 +20,9 @@ EZGG Live (formerly EZ Broadcast) is an installer bundle by EZGGco. It is **base
   - Advanced Masks — https://github.com/FiniteSingularity/obs-advanced-masks
   - Shaderfilter — https://github.com/exeldro/obs-shaderfilter
   - Replay Source — https://github.com/exeldro/obs-replay-source
+  - Downstream Keyer — https://github.com/exeldro/obs-downstream-keyer
+  - Waveform — https://github.com/phandasm/waveform (GPL-3.0)
+  - Input Overlay — https://github.com/univrsal/input-overlay
 
 The exact version of every component in a release is listed in `plugins.lock.json` in the EZGG Live repository, and the corresponding source code is available at the links above for those versions.
 

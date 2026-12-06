@@ -70,6 +70,17 @@
       </div>
     </div>
 
+    <div class="card">
+      <h2 class="label">Alerts</h2>
+      <p class="hint">One alert box for every platform: subs, gifted subs, bits, Super Chats, rants and TikTok gifts.
+        Add a <b>Browser</b> source in OBS with this URL (e.g. 800 × 300).</p>
+      <div class="copy-row">
+        <input id="alerts-url" readonly>
+        <button class="btn" id="copy-alerts">Copy</button>
+        <button class="btn" id="test-alert">Test alert</button>
+      </div>
+    </div>
+
     <div class="actions">
       <button class="btn ghost" id="cancel">Cancel</button>
       <button class="btn primary" id="save">Save</button>
@@ -112,6 +123,16 @@
         <li>Set the width and height (e.g. 400 × 600) and position it.</li>
       </ol>
       <p class="hint">Add <code>&amp;platforms=twitch,kick</code> to the URL to show only some platforms, or <code>&amp;size=24</code> for bigger text. <code>fade=30</code> hides messages after 30 seconds (<code>fade=0</code> keeps them).</p>
+    </div>
+
+    <div class="card">
+      <h2 class="label">Alerts on stream</h2>
+      <ol class="steps">
+        <li>Open <b>⚙</b> and click <b>Copy</b> next to the alerts URL.</li>
+        <li>In OBS, add a <b>Browser</b> source (e.g. 800 × 300), paste the URL and tick <b>Control audio via OBS</b> so you can set the chime's volume.</li>
+        <li>Click <b>Test alert</b> in ⚙ to see it.</li>
+      </ol>
+      <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants and TikTok gifts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
     </div>
 
     <div class="card">

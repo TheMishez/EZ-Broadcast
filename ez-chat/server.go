@@ -10,16 +10,22 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/TheMishez/EZ-Broadcast/ez-chat/chat"
 )
 
-// newServer serves the dock (/), the overlay (/overlay), the live event stream
-// (/events) and the settings API (/api/config).
+// newServer serves the dock (/), the overlay (/overlay), the alerts box
+// (/alerts), the live event stream (/events) and the settings API (/api/…).
 func newServer(app *App, web fs.FS, port int) http.Handler {
 	mux := http.NewServeMux()
 	files := http.FileServer(http.FS(web))
 
 	mux.HandleFunc("/overlay", func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = "/overlay.html"
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/alerts", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/alerts.html"
 		files.ServeHTTP(w, r)
 	})
 	mux.Handle("/", files)
@@ -46,6 +52,10 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 				return
 			}
 		}
+		// Everything after this is new: the alerts page only pops up for those.
+		if !enc(chat.Event{Type: "live"}) {
+			return
+		}
 		fl.Flush()
 		keepalive := time.NewTicker(25 * time.Second)
 		defer keepalive.Stop()
@@ -63,6 +73,19 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 				fl.Flush()
 			}
 		}
+	})
+
+	// The settings page's "Test alert" button: one fake alert, not kept in chat history.
+	mux.HandleFunc("/api/test-alert", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			http.Error(w, "method not allowed", 405)
+			return
+		}
+		m := chat.Message{ID: fmt.Sprintf("test-%d", time.Now().UnixNano()), Platform: "twitch", Kind: "donation",
+			Channel: "test", User: "EZGGco", Color: "#fbc50d", Amount: "$5.00",
+			Parts: chat.TextParts("This is a test alert from EZ Chat!"), Time: time.Now()}
+		app.hub.Broadcast(chat.Event{Type: "test-alert", Message: &m})
+		w.WriteHeader(204)
 	})
 
 	mux.HandleFunc("/api/config", func(w http.ResponseWriter, r *http.Request) {
