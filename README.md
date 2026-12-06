@@ -8,6 +8,10 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 
 ## Screenshots
 
+| Setup on first launch | Ready-made scenes |
+|---|---|
+| <img src="docs/screenshots/setup-wizard.jpg" alt="The EZGG Live setup page: platforms, stream keys, encoder, bitrate and an upload test" width="320"> | <img src="docs/screenshots/scene-gameplay.jpg" alt="The ready-made Gameplay scene with a framed webcam, sub goal, chat and an EZ sub alert" width="480"><br><img src="docs/screenshots/starting-soon.jpg" alt="The EZ Starting Soon screen with a countdown and EZGGco.com" width="480"> |
+
 | EZ Chat: every chat in one dock | Alerts on stream |
 |---|---|
 | <img src="docs/screenshots/ez-chat.jpg" alt="The EZ Chat dock with Twitch, YouTube, Kick, Rumble, Razo and TikTok chat, each with its platform's logo" width="380"> | <img src="docs/screenshots/alert-on-stream.jpg" alt="An EZ Chat alert on stream" width="480"> |
@@ -42,7 +46,14 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Waveform | optional | Audio visualizer for just chatting and music scenes |
 | Input Overlay | optional | Shows your keyboard and mouse presses on stream (FPS games). Presets (the key/mouse images) are on its [releases page](https://github.com/univrsal/input-overlay/releases) |
 
-Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (subs, bits, Super Chats, rants, TikTok gifts, raids) with your own image or GIF per event, text layout, colors, sizes and sounds. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
+Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (subs, bits, Super Chats, rants, TikTok gifts, raids) with your own image or GIF per event, text layout, colors, sizes and sounds. Also:
+- **Viewers and events:** people watching on every platform added up at the top of the dock, and an Events tab with every sub, gift, donation and raid (Replay shows an alert again).
+- **Show a message on stream:** click a chat message in the dock and the `/highlight` Browser source shows it in your alert style.
+- **Goal bars:** `/goal?type=subs` and `/goal?type=donations` count every platform at once (title, target and progress in settings).
+- **EZ screens:** `/screen?type=starting|brb|ending` full-screen pages with a countdown and EZGGco.com, `/screen?type=bg` an animated EZ background, and `/frame` a webcam border.
+- **Setup page** (`/setup`) and **update alerts** (below).
+
+See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
 
 Plus the **EZ overlay pack** (ticked by default), in EZGGco black, grey and yellow:
 - **EZ Stinger:** a 1080p60 transparent wipe with the EZGG logo and a whoosh.
@@ -54,11 +65,21 @@ The files go in the `overlays` folder of the install. They're made by `branding/
 
 Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppression), so we don't ship extra plugins for those.
 
-**Multistreaming:** open the *Multiple output* dock, add one target per platform (Twitch, YouTube, Kick, Rumble, Razo, or any RTMP/RTMPS server URL plus stream key), and tick "Sync start" on each. Then OBS's normal Start Streaming button takes you live everywhere. Each destination is a separate upload, so budget roughly bitrate × number of platforms of upload bandwidth.
+**Setup on first launch:** the first time EZGG Live opens, a setup page opens in your browser before OBS. Tick where you stream (Twitch, YouTube, Kick, TikTok, Rumble or any RTMP server), paste each stream key and pick the main one. EZGG Live writes OBS's stream settings, adds the others as *Multiple output* targets that start with Start Streaming, picks the encoder from your graphics card (NVENC, AMD, Quick Sync or x264) and the bitrate and resolution from an upload test. Run it again any time from EZ Chat's **?** help; changes made while OBS is open are written once it closes. Stream keys only go into OBS's own profile files.
+
+**Multistreaming by hand:** open the *Multiple output* dock, add one target per platform (Twitch, YouTube, Kick, Rumble, Razo, or any RTMP/RTMPS server URL plus stream key), and tick "Sync start" on each. Then OBS's normal Start Streaming button takes you live everywhere. Each destination is a separate upload, so budget roughly bitrate × number of platforms of upload bandwidth.
 
 **Vertical at the same time:** in Aitum Vertical's settings, add a streaming output per vertical platform and turn on auto-start with the main canvas. Start Streaming then takes both orientations live everywhere. (We don't bundle Aitum Multistream: it takes over Aitum Vertical's outputs and isn't needed alongside Multiple RTMP Outputs.)
 
-**Default setup:** 1080p60 canvas, MKV recording with auto-remux to MP4, a 30-second replay buffer, and scenes for Starting Soon / Gameplay / Just Chatting / BRB / Ending.
+**Default setup:** 1080p60 canvas, MKV recording with auto-remux to MP4, a 30-second replay buffer, and ready-made scenes:
+- **Starting Soon / BRB / Ending:** EZ screens with a countdown (it restarts each time you switch to the scene). Text and countdowns are in EZ Chat's settings (Screens).
+- **Gameplay:** game capture, webcam with an EZ frame, sub goal, chat overlay, chat highlight and alerts.
+- **Just Chatting:** an animated EZ background, a big framed webcam, both goal bars, chat, highlight and alerts.
+- Desktop audio and your mic are already in the mixer. Double-click **Webcam** once to pick your camera.
+
+Existing installs keep their own scenes and get the ready-made ones as a second scene collection, *EZGG Live Ready* (Scene Collection menu). The collection is generated by `branding/tools/scenes/make_scenes.py`.
+
+**Update alerts:** EZ Chat checks GitHub releases every few hours and shows a bar in the dock when a new EZGG Live is out; clicking it opens the installer download.
 
 **EZGG Live look:** the running app carries the EZ icon (title bar, taskbar, Alt+Tab, tray, Task Manager, the .exe itself) and the window title reads *EZGG Live - Profile: … - Scenes: …*. The tray icon gets a red dot while you're live or recording and a pause badge while a recording is paused. See [Branding](#branding).
 
