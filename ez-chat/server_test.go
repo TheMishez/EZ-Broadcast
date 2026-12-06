@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -147,5 +148,63 @@ func TestAlertStyleDefaultsAndValidation(t *testing.T) {
 	body := rec.Body.String()
 	if !strings.Contains(body, `"accent":"#123456"`) || !strings.Contains(body, `"opacity":0`) || !strings.Contains(body, `"text":"#f4f4f4"`) {
 		t.Fatalf("alert-style: %s", body)
+	}
+}
+
+func TestAlertSoundsUploadServeAndTest(t *testing.T) {
+	h := testServer(t)
+	do := func(method, path string, body []byte) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewReader(body))
+		req.Host = "127.0.0.1:17770"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	wav := append([]byte("RIFF\x24\x00\x00\x00WAVEfmt "), make([]byte, 32)...)
+	if rec := do("POST", "/api/sounds/gift", []byte("<html>not audio")); rec.Code != 415 {
+		t.Fatalf("non-audio upload: %d", rec.Code)
+	}
+	if rec := do("POST", "/api/sounds/../../x", wav); rec.Code == 204 {
+		t.Fatal("bad event name accepted")
+	}
+	if rec := do("POST", "/api/sounds/gift", wav); rec.Code != 204 {
+		t.Fatalf("upload: %d %s", rec.Code, rec.Body)
+	}
+	rec := do("GET", "/sounds/gift", nil)
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "audio/wav" || !bytes.Equal(rec.Body.Bytes(), wav) {
+		t.Fatalf("serve: %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	// Replacing with an MP3 removes the WAV.
+	if rec := do("POST", "/api/sounds/gift", append([]byte("ID3"), make([]byte, 20)...)); rec.Code != 204 {
+		t.Fatalf("mp3 upload: %d", rec.Code)
+	}
+	if rec := do("GET", "/sounds/gift", nil); rec.Header().Get("Content-Type") != "audio/mpeg" {
+		t.Fatalf("after replace: %q", rec.Header().Get("Content-Type"))
+	}
+	do("POST", "/api/config", []byte(`{"alerts":{"sounds":{"gift":"custom","sub":"none","donation":"bogus"}}}`))
+	body := do("GET", "/api/alert-style", nil).Body.String()
+	for _, want := range []string{`"gift":"custom"`, `"sub":"none"`, `"donation":"chime"`, `"soundFiles":{"gift":`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("alert-style missing %s: %s", want, body)
+		}
+	}
+	if rec := do("DELETE", "/api/sounds/gift", nil); rec.Code != 204 {
+		t.Fatalf("delete: %d", rec.Code)
+	}
+	if rec := do("GET", "/sounds/gift", nil); rec.Code != 404 {
+		t.Fatalf("after delete: %d", rec.Code)
+	}
+}
+
+func TestSaveOnlyRestartsChatsWhenSourcesChange(t *testing.T) {
+	var a, b Config
+	a.Twitch.Channel, b.Twitch.Channel = "x", "x"
+	b.Alerts.Accent = "#ff0000"
+	if !sameSources(a, b) {
+		t.Fatal("an alert color change shouldn't reconnect chats")
+	}
+	b.Kick.Channel = "y"
+	if sameSources(a, b) {
+		t.Fatal("a new channel should reconnect")
 	}
 }

@@ -225,3 +225,19 @@ func TestKickSubEvents(t *testing.T) {
 		t.Fatal("empty sub event should be ignored")
 	}
 }
+
+func TestTwitchGiftAlerts(t *testing.T) {
+	mystery := parseIRC(`@msg-id=submysterygift;system-msg=bo\sis\sgifting\s5\ssubs!;display-name=bo :tmi.twitch.tv USERNOTICE #ez`)
+	m, ok := twitchMessage(mystery, "ez")
+	if !ok || m.Alert != "gift" {
+		t.Fatalf("mystery gift: %+v", m)
+	}
+	one := parseIRC(`@msg-id=subgift;msg-param-community-gift-id=123;system-msg=bo\sgifted\sa\ssub\sto\sa!;display-name=bo :tmi.twitch.tv USERNOTICE #ez`)
+	if m, _ := twitchMessage(one, "ez"); m.Alert != "none" {
+		t.Fatalf("each recipient of a mystery gift shouldn't alert again: %q", m.Alert)
+	}
+	single := parseIRC(`@msg-id=subgift;system-msg=bo\sgifted\sa\ssub\sto\sa!;display-name=bo :tmi.twitch.tv USERNOTICE #ez`)
+	if m, _ := twitchMessage(single, "ez"); m.Alert != "gift" {
+		t.Fatalf("single gift: %q", m.Alert)
+	}
+}

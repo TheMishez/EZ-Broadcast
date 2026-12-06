@@ -190,8 +190,16 @@ func twitchMessage(ev ircEvent, channel string) (chat.Message, bool) {
 		// subs, resubs, gift subs, raids...
 		m.Kind = "sub"
 		sys := ev.tags["system-msg"]
-		if ev.tags["msg-id"] == "raid" {
+		switch ev.tags["msg-id"] {
+		case "raid":
 			m.Kind = "system"
+		case "submysterygift", "anonsubmysterygift":
+			m.Alert = "gift" // "X is gifting 10 subs": one alert for the lot
+		case "subgift", "anonsubgift":
+			m.Alert = "gift"
+			if ev.tags["msg-param-community-gift-id"] != "" {
+				m.Alert = "none" // one recipient of a mystery gift already alerted above
+			}
 		}
 		if sys == "" && ev.trailing == "" {
 			return m, false

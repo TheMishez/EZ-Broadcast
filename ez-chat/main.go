@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
@@ -68,7 +69,16 @@ type AlertStyle struct {
 	Name       string `json:"name"`       // "" = each chatter's own color
 	Amount     string `json:"amount"`
 	Text       string `json:"text"`
+	// Sound per alert type (see alertEvents): "chime", "custom" (an uploaded
+	// file in sounds/) or "none". Missing = chime.
+	Sounds map[string]string `json:"sounds,omitempty"`
+	// Only in /api/alert-style replies: which types have an uploaded file, and
+	// its modification time (so the alert box reloads it after a change).
+	SoundFiles map[string]int64 `json:"soundFiles,omitempty"`
 }
+
+// The alert types that can each have their own sound.
+var alertEvents = []string{"sub", "gift", "donation"}
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
@@ -93,6 +103,15 @@ func (a AlertStyle) withDefaults() AlertStyle {
 		op = *a.Opacity
 	}
 	out.Opacity = &op
+	out.Sounds = map[string]string{}
+	for _, ev := range alertEvents {
+		switch mode := a.Sounds[ev]; mode {
+		case "custom", "none":
+			out.Sounds[ev] = mode
+		default:
+			out.Sounds[ev] = "chime"
+		}
+	}
 	return out
 }
 
@@ -132,9 +151,21 @@ type App struct {
 	cancel context.CancelFunc
 }
 
+// sameSources reports whether two configs connect to the same chats, so a
+// save that only changes the alert look doesn't drop every connection.
+func sameSources(a, b Config) bool {
+	a.Alerts, b.Alerts = AlertStyle{}, AlertStyle{}
+	a.Port, b.Port = 0, 0
+	return reflect.DeepEqual(a, b)
+}
+
 func (a *App) apply(cfg Config) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.cancel != nil && sameSources(a.cfg, cfg) {
+		a.cfg = cfg
+		return
+	}
 	if a.cancel != nil {
 		a.cancel()
 	}

@@ -211,3 +211,12 @@ body.alerts { background: transparent; overflow: hidden; }
   background: repeating-conic-gradient(#1c2430 0 25%, #222c3a 0 50%) 0 0 / 16px 16px; overflow: hidden; }
 .alert-preview .alert { font-size: 14px; gap: 10px; padding: 10px 14px 10px 12px; text-shadow: none; }
 .alert-preview ~ .hint { margin-top: 10px; }
+.sub-label { margin: 16px 0 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.sound-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 6px; align-items: center;
+  padding: 8px 0; border-top: 1px solid var(--line); }
+.sound-row .sound-label { grid-column: 1 / -1; font-size: 12.5px; color: var(--text); }
+.sound-row select { background: var(--bg-inset); border: 1px solid var(--line); color: var(--text);
+  border-radius: var(--radius-sm); padding: 6px 8px; font: 13px var(--font); min-width: 0; }
+.sound-row .sound-file { grid-column: 1 / -1; margin: 0; }
+.sound-row .sound-file.err { color: #ff6b6b; }
+.btn.small { padding: 5px 10px; font-size: 12px; }

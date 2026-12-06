@@ -232,6 +232,8 @@
         i.value = v == null || v === 0 ? "" : v;
       });
       fillAlertForm(cfg.alerts);
+      const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+      fillSounds(cfg.alerts, st.soundFiles);
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
@@ -280,13 +282,58 @@
     document.getElementById("alert-reset").onclick = () => fillAlertForm(null);
     fillAlertForm(null);
 
+    // ---- alert sounds ----
+    const soundRows = [...document.querySelectorAll("#alert-sounds .sound-row")];
+    function soundModes() {
+      const out = {};
+      for (const row of soundRows) out[row.dataset.event] = row.querySelector("[data-sound]").value;
+      return out;
+    }
+    function fillSounds(saved, files) {
+      for (const row of soundRows) {
+        const ev = row.dataset.event;
+        row.querySelector("[data-sound]").value = (saved && saved.sounds && saved.sounds[ev]) || "chime";
+        const label = row.querySelector("[data-file]");
+        label.classList.remove("err");
+        label.textContent = files && files[ev] ? "Custom sound uploaded ✓" : "No custom sound yet";
+      }
+    }
+    for (const row of soundRows) {
+      const ev = row.dataset.event;
+      const picker = row.querySelector("input[type=file]");
+      const label = row.querySelector("[data-file]");
+      row.querySelector("[data-upload]").onclick = () => picker.click();
+      picker.onchange = async () => {
+        const f = picker.files[0];
+        picker.value = "";
+        if (!f) return;
+        label.classList.remove("err");
+        label.textContent = "Uploading " + f.name + "…";
+        const res = await fetch(`/api/sounds/${ev}`, { method: "POST", body: f }).catch(() => null);
+        if (res && res.ok) {
+          row.querySelector("[data-sound]").value = "custom";
+          label.textContent = f.name + " ✓ (click Save to keep this choice)";
+        } else {
+          label.classList.add("err");
+          label.textContent = res ? (await res.text()).trim() : "Upload failed";
+        }
+      };
+      const testBtn = row.querySelector("[data-test]");
+      testBtn.onclick = async () => {
+        const ok = (await saveAll()) &&
+          (await fetch(`/api/test-alert?event=${ev}`, { method: "POST" }).then((r) => r.ok).catch(() => false));
+        testBtn.textContent = ok ? "Sent ✓" : "Failed";
+        setTimeout(() => (testBtn.textContent = "Test"), 2000);
+      };
+    }
+
     const testBtn = document.getElementById("test-alert");
     testBtn.onclick = async () => {
       const ok = await fetch("/api/test-alert", { method: "POST" }).then((r) => r.ok).catch(() => false);
       testBtn.textContent = ok ? "Sent ✓" : "Failed";
       setTimeout(() => (testBtn.textContent = "Test alert"), 2000);
     };
-    document.getElementById("save").onclick = async () => {
+    async function saveAll() {
       const cfg = {};
       inputs.forEach((i) => {
         const v = i.value.trim();
@@ -294,10 +341,14 @@
         else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
         else set(cfg, i.name, i.name === "kick.chatroomId" ? (parseInt(v, 10) || 0) : v);
       });
+      set(cfg, "alerts.sounds", soundModes());
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
-      });
-      if (res.ok) closeSettings();
+      }).catch(() => null);
+      return !!(res && res.ok);
+    }
+    document.getElementById("save").onclick = async () => {
+      if (await saveAll()) closeSettings();
       else alert("Couldn't save settings.");
     };
 
@@ -407,12 +458,12 @@
     let style = alertStyle(null);
     function loadStyle() {
       fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
-        .then((st) => { style = applyAlertStyle(document.documentElement, st); }).catch(() => {});
+        .then((st) => { style = { ...applyAlertStyle(document.documentElement, st), sounds: st.sounds, soundFiles: st.soundFiles }; })
+        .catch(() => {});
     }
     loadStyle();
 
     function chime() {
-      if (!sound) return;
       try {
         audio = audio || new (window.AudioContext || window.webkitAudioContext)();
         const t = audio.currentTime;
@@ -430,13 +481,29 @@
       } catch (_) { /* no audio: show the alert anyway */ }
     }
 
+    // Each alert type plays its own sound: the chime, an uploaded file, or nothing.
+    function playSound(type) {
+      if (!sound) return;
+      const mode = (style.sounds && style.sounds[type]) || "chime";
+      if (mode === "none") return;
+      const file = style.soundFiles && style.soundFiles[type];
+      if (mode === "custom" && file) {
+        const a = new Audio(`/sounds/${type}?v=${file}`);
+        a.volume = volume;
+        a.play().catch(chime);
+        return;
+      }
+      chime();
+    }
+
     function next() {
       if (showing || !queue.length) return;
       showing = true;
-      const box = alertCard(queue.shift(), style.name);
+      const m = queue.shift();
+      const box = alertCard(m, style.name);
       stage.append(box);
       requestAnimationFrame(() => box.classList.add("in"));
-      chime();
+      playSound(m.alert || (m.kind === "donation" ? "donation" : "sub"));
       setTimeout(() => {
         box.classList.remove("in");
         box.classList.add("out");
@@ -459,7 +526,7 @@
       if (ev.type === "test-alert" && ev.message) { add(ev.message); return; }
       if (ev.type !== "message" || !live) return;
       const m = ev.message;
-      if (m.kind === "sub" || m.kind === "donation") add(m);
+      if (m.alert && m.alert !== "none") add(m);
     });
     // A reconnect replays history again before its own "live" marker.
     es.addEventListener("open", () => { live = false; });

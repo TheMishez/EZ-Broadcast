@@ -92,6 +92,47 @@
       </div>
       <div class="alert-preview" id="alert-preview"></div>
       <div class="empty-actions left"><button class="btn ghost" id="alert-reset">Reset to EZ colors</button></div>
+
+      <h3 class="sub-label">Sounds</h3>
+      <div class="sounds" id="alert-sounds">
+        <div class="sound-row" data-event="sub">
+          <span class="sound-label">New subs &amp; memberships</span>
+          <select data-sound>
+            <option value="chime">EZ chime</option>
+            <option value="custom">Custom sound</option>
+            <option value="none">No sound</option>
+          </select>
+          <button class="btn small" data-upload>Choose file…</button>
+          <button class="btn small" data-test>Test</button>
+          <input type="file" accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+        <div class="sound-row" data-event="gift">
+          <span class="sound-label">Gifted subs &amp; TikTok gifts</span>
+          <select data-sound>
+            <option value="chime">EZ chime</option>
+            <option value="custom">Custom sound</option>
+            <option value="none">No sound</option>
+          </select>
+          <button class="btn small" data-upload>Choose file…</button>
+          <button class="btn small" data-test>Test</button>
+          <input type="file" accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+        <div class="sound-row" data-event="donation">
+          <span class="sound-label">Bits, Super Chats &amp; rants</span>
+          <select data-sound>
+            <option value="chime">EZ chime</option>
+            <option value="custom">Custom sound</option>
+            <option value="none">No sound</option>
+          </select>
+          <button class="btn small" data-upload>Choose file…</button>
+          <button class="btn small" data-test>Test</button>
+          <input type="file" accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" hidden>
+          <span class="sound-file hint small" data-file></span>
+        </div>
+      </div>
+      <p class="hint small">Upload an MP3, WAV or OGG (up to 5 MB) for any event. <b>Test</b> saves your settings, then shows that alert in OBS.</p>
       <p class="hint small">Click <b>Save</b> and the alert box in OBS updates straight away.</p>
     </div>
 
@@ -144,7 +185,7 @@
       <ol class="steps">
         <li>Open <b>⚙</b> and click <b>Copy</b> next to the alerts URL.</li>
         <li>In OBS, add a <b>Browser</b> source (e.g. 800 × 300), paste the URL and tick <b>Control audio via OBS</b> so you can set the chime's volume.</li>
-        <li>Click <b>Test alert</b> in ⚙ to see it. Change its colors right there too (there's a live preview), then click <b>Save</b>.</li>
+        <li>Click <b>Test alert</b> in ⚙ to see it. Change its colors right there too (there's a live preview), pick a sound for each kind of event (or upload your own), then click <b>Save</b>.</li>
       </ol>
       <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants and TikTok gifts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
     </div>

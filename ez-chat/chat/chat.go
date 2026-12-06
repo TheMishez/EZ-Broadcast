@@ -18,16 +18,35 @@ type Part struct {
 
 // Message is what every connector produces, whatever the platform.
 type Message struct {
-	ID       string    `json:"id"`
-	Platform string    `json:"platform"` // twitch | kick | youtube | rumble | razo | tiktok
-	Kind     string    `json:"kind"`     // chat | sub | donation | system
-	Channel  string    `json:"channel"`
-	User     string    `json:"user"`
-	Color    string    `json:"color,omitempty"`
-	Badges   []string  `json:"badges,omitempty"`
-	Parts    []Part    `json:"parts"`
-	Amount   string    `json:"amount,omitempty"` // donations / super chats / rants
-	Time     time.Time `json:"time"`
+	ID       string   `json:"id"`
+	Platform string   `json:"platform"` // twitch | kick | youtube | rumble | razo | tiktok
+	Kind     string   `json:"kind"`     // chat | sub | donation | system
+	Channel  string   `json:"channel"`
+	User     string   `json:"user"`
+	Color    string   `json:"color,omitempty"`
+	Badges   []string `json:"badges,omitempty"`
+	Parts    []Part   `json:"parts"`
+	Amount   string   `json:"amount,omitempty"` // donations / super chats / rants
+	// Alert says which alert (and sound) this event gets: "sub", "gift" or
+	// "donation"; "none" for a line that shouldn't pop up. Connectors set
+	// "gift" and "none"; the rest follows from Kind when it's published.
+	Alert string    `json:"alert,omitempty"`
+	Time  time.Time `json:"time"`
+}
+
+// AlertType is the alert a message gets ("" = none).
+func AlertType(m Message) string {
+	switch {
+	case m.Alert == "none":
+		return ""
+	case m.Alert != "":
+		return m.Alert
+	case m.Kind == "donation":
+		return "donation"
+	case m.Kind == "sub":
+		return "sub"
+	}
+	return ""
 }
 
 // TextParts is a helper for connectors with no emote data.
@@ -83,6 +102,7 @@ func (h *Hub) Publish(m Message) {
 	if m.Time.IsZero() {
 		m.Time = time.Now()
 	}
+	m.Alert = AlertType(m)
 	h.mu.Lock()
 	h.history = append(h.history, m)
 	if len(h.history) > historySize {

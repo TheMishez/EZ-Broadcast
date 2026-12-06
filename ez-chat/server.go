@@ -79,18 +79,29 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	mux.HandleFunc("/api/alert-style", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(app.config().Alerts.withDefaults())
+		_ = json.NewEncoder(w).Encode(app.alertStyleReply())
 	})
 
-	// The settings page's "Test alert" button: one fake alert, not kept in chat history.
+	addSoundRoutes(mux, app)
+
+	// The settings page's "Test" buttons: one fake alert of the given type
+	// (?event=sub|gift|donation), not kept in chat history.
 	mux.HandleFunc("/api/test-alert", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
 			http.Error(w, "method not allowed", 405)
 			return
 		}
 		m := chat.Message{ID: fmt.Sprintf("test-%d", time.Now().UnixNano()), Platform: "twitch", Kind: "donation",
-			Channel: "test", User: "EZGGco", Color: "#fbc50d", Amount: "$5.00",
+			Channel: "test", User: "EZGGco", Color: "#fbc50d", Amount: "$5.00", Alert: "donation",
 			Parts: chat.TextParts("This is a test alert from EZ Chat!"), Time: time.Now()}
+		switch r.URL.Query().Get("event") {
+		case "sub":
+			m.Platform, m.Kind, m.Amount, m.Alert = "kick", "sub", "", "sub"
+			m.Parts = chat.TextParts("subscribed for 3 months! (test)")
+		case "gift":
+			m.Platform, m.Kind, m.Amount, m.Alert = "tiktok", "sub", "", "gift"
+			m.Parts = chat.TextParts("sent Rose ×5 (test)")
+		}
 		app.hub.Broadcast(chat.Event{Type: "test-alert", Message: &m})
 		w.WriteHeader(204)
 	})

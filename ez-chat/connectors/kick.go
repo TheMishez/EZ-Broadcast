@@ -211,6 +211,7 @@ func kickSubEvent(event, data, channel string) (chat.Message, bool) {
 			text = fmt.Sprintf("gifted %d subs!", n)
 		}
 		m.Parts = chat.TextParts(text)
+		m.Alert = "gift"
 		m.ID = fmt.Sprintf("gift-%s-%d-%d", m.User, n, m.Time.UnixNano())
 		return m, true
 	}
