@@ -27,4 +27,6 @@ These programs are distributed WITHOUT ANY WARRANTY; without even the implied wa
 
 The EZGG Live name, EZGGco name and EZ logo are trademarks of EZGGco. "OBS" and the OBS logo are trademarks of the OBS Project and are not used in EZGG Live's branding.
 
-EZ Chat shows each platform's logo next to the messages that came from it, only to say where a message came from. Twitch, Kick, YouTube, Rumble and Razo and their logos are trademarks of their owners; EZGG Live is not affiliated with or endorsed by them. The Twitch, Kick, YouTube and Rumble marks are drawn from Simple Icons (https://simpleicons.org, CC0); the Razo mark is Razo's own app icon.
+EZ Chat shows each platform's logo next to the messages that came from it, only to say where a message came from. Twitch, Kick, YouTube, Rumble, Razo and TikTok and their logos are trademarks of their owners; EZGG Live is not affiliated with or endorsed by them. The Twitch, Kick, YouTube, Rumble and TikTok marks are drawn from Simple Icons (https://simpleicons.org, CC0); the Razo mark is Razo's own app icon.
+
+EZ Chat's TikTok support uses Euler Stream (https://www.eulerstream.com), a third-party service, to open TikTok's LIVE chat connection; users supply their own Euler Stream API key. The TikTok connection follows the protocol as documented by the open-source TikTok-Live-Connector project (https://github.com/zerodytrash/TikTok-Live-Connector); EZ Chat's implementation is its own and includes no code from that project.

@@ -8,6 +8,7 @@
     youtube: { letter: "Y", name: "YouTube" },
     rumble: { letter: "R", name: "Rumble" },
     razo: { letter: "Z", name: "Razo" },
+    tiktok: { letter: "TT", name: "TikTok" },
   };
   const MAX_MESSAGES = 300;
 

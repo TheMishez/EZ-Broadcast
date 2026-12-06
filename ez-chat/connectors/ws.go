@@ -1,6 +1,6 @@
 package connectors
 
-// Minimal RFC 6455 WebSocket client (text frames, ping/pong, fragmentation).
+// Minimal RFC 6455 WebSocket client (text and binary frames, ping/pong, fragmentation).
 // Kept in-house so ez-chat.exe has zero third-party dependencies.
 
 import (
@@ -96,6 +96,8 @@ func (c *wsConn) Close() error { return c.conn.Close() }
 func (c *wsConn) SetReadDeadline(t time.Time) error { return c.conn.SetReadDeadline(t) }
 
 func (c *wsConn) WriteText(s string) error { return c.writeFrame(0x1, []byte(s)) }
+
+func (c *wsConn) WriteBinary(b []byte) error { return c.writeFrame(0x2, b) }
 
 // writeFrame sends a single masked frame (clients must mask).
 func (c *wsConn) writeFrame(op byte, payload []byte) error {

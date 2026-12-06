@@ -44,6 +44,15 @@
         <span class="field"><span>Razo channel</span>
           <input name="razo.channel" placeholder="yourname" autocomplete="off"></span></label>
 
+      <label class="row"><span class="pill tiktok">TT</span>
+        <span class="field"><span>TikTok username</span>
+          <input name="tiktok.channel" placeholder="@yourname" autocomplete="off"></span></label>
+      <label class="row"><span class="pill tiktok">TT</span>
+        <span class="field"><span>Euler Stream API key (for TikTok)
+          <a href="https://www.eulerstream.com" target="_blank" rel="noopener">Get a free key</a></span>
+          <input name="tiktok.apiKey" type="password" placeholder="paste your key" autocomplete="off"></span></label>
+      <p class="hint small">TikTok has no official chat API, so EZ Chat uses Euler Stream to open TikTok's chat connection. Your key is only stored on this PC.</p>
+
       <details>
         <summary>Advanced</summary>
         <label class="row"><span class="pill kick">K</span>
@@ -81,6 +90,9 @@
               <a href="https://rumble.com/account/livestream-api" target="_blank" rel="noopener">rumble.com/account/livestream-api</a>,
               click to create a key, then copy the whole URL.</li>
             <li><span class="pill razo">Z</span> <b>Razo</b>: your channel name from your Razo URL, e.g. <code>razo.tv/watch/<b>yourname</b></code></li>
+            <li><span class="pill tiktok">TT</span> <b>TikTok</b>: your username, e.g. <code>@yourname</code>, plus a free API key from
+              <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a> (sign up, then copy the key from your dashboard).
+              TikTok chat connects once you go LIVE.</li>
           </ul>
         </li>
         <li>Click <b>Save</b>. Each platform shows a status chip at the top:

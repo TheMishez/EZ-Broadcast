@@ -20,6 +20,7 @@
   --youtube: #ff0033;
   --rumble: #85c742;
   --razo: #fa0c8d;
+  --tiktok: #fe2c55;
   --font: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
   --radius: 10px;
   --radius-sm: 8px;
@@ -63,6 +64,7 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .statuses.tiny .status.youtube { border-color: var(--youtube); }
 .statuses.tiny .status.rumble { border-color: var(--rumble); }
 .statuses.tiny .status.razo { border-color: var(--razo); }
+.statuses.tiny .status.tiktok { border-color: var(--tiktok); }
 .bar.no-title .brand-name { display: none; }
 .bar.wrap .statuses { flex-wrap: wrap; row-gap: 4px; }
 .icon-btn { flex: none; font-weight: 700; background: var(--btn); border: 1px solid var(--btn-line); color: var(--muted);
@@ -94,7 +96,7 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
   border-radius: 4px; font: 800 10px/1 var(--font); color: #fff; flex: none; }
 /* Platform logos (icons/*.svg). The letter stays in the DOM for screen readers and
    hover text, but is hidden; unknown platforms keep the plain letter pill. */
-.pill.twitch, .pill.kick, .pill.youtube, .pill.rumble, .pill.razo {
+.pill.twitch, .pill.kick, .pill.youtube, .pill.rumble, .pill.razo, .pill.tiktok {
   color: transparent; overflow: hidden; border-radius: 0;
   background: center / contain no-repeat; }
 .pill.twitch { background-image: url(icons/twitch.svg); }
@@ -102,6 +104,7 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .pill.youtube { background-image: url(icons/youtube.svg); }
 .pill.rumble { background-image: url(icons/rumble.svg); }
 .pill.razo { background-image: url(icons/razo.svg); }
+.pill.tiktok { background-image: url(icons/tiktok.svg); }
 
 .empty { margin: 24px 4px; padding: 20px 16px; text-align: center; color: var(--muted);
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }

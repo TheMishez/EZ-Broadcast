@@ -21,7 +21,7 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Shaderfilter | optional | Big library of shader effects (CRT, glitch, color looks) |
 | Replay Source | optional | Instant replays of the last few seconds, shown in a scene |
 
-Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble and Razo chat merged into one dock inside OBS, and a transparent on-stream overlay. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
+Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, and a transparent on-stream overlay. See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
 
 Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppression), so we don't ship extra plugins for those.
 
@@ -76,7 +76,7 @@ To bump OBS or plugins, run the **Update plugin lock** workflow manually. It ope
 
 ## Roadmap
 
-- [x] **EZ Chat:** Twitch + Kick + YouTube + Rumble + Razo in one dock + overlay
+- [x] **EZ Chat:** Twitch + Kick + YouTube + Rumble + Razo + TikTok in one dock + overlay
 - [ ] EZ Chat: send messages / mod actions (currently read-only)
 - [ ] First-launch tips screen
 - [ ] EZ overlay pack (alerts and stinger matching EZGG branding)
