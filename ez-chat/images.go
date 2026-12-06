@@ -7,6 +7,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -159,7 +160,65 @@ func serveImage(app *App, w http.ResponseWriter, r *http.Request, name string) {
 	http.ServeContent(w, r, name+ext, st.ModTime(), f)
 }
 
+// packDir is where the installer puts the EZ overlay pack's alert animations:
+// <app>\overlays\alerts, next to the ez-chat folder.
+func (a *App) packDir() string {
+	return filepath.Join(filepath.Dir(a.cfgPath), "..", "overlays", "alerts")
+}
+
+// packFiles lists the overlay pack's alert files by alert type.
+func (a *App) packFiles() map[string]string {
+	out := map[string]string{}
+	for _, ev := range alertEvents {
+		p := filepath.Join(a.packDir(), "alert-"+ev+".webm")
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			out[ev] = p
+		}
+	}
+	return out
+}
+
+// usePack copies the overlay pack's animation for each alert type over that
+// type's own image. The "every alert" image is left alone.
+func (a *App) usePack() error {
+	files := a.packFiles()
+	if len(files) == 0 {
+		return os.ErrNotExist
+	}
+	if err := os.MkdirAll(a.imagesDir(), 0o755); err != nil {
+		return err
+	}
+	for ev, src := range files {
+		b, err := os.ReadFile(src)
+		if err != nil {
+			return err
+		}
+		a.removeImage("alert-" + ev)
+		if err := os.WriteFile(filepath.Join(a.imagesDir(), "alert-"+ev+filepath.Ext(src)), b, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func addImageRoutes(mux *http.ServeMux, app *App) {
+	// "Use the EZ overlay pack" in settings.
+	mux.HandleFunc("/api/alert-pack", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			http.Error(w, "method not allowed", 405)
+			return
+		}
+		if err := app.usePack(); errors.Is(err, os.ErrNotExist) {
+			http.Error(w, "The EZ overlay pack isn't installed. Run the EZGG Live installer and tick it.", 404)
+			return
+		} else if err != nil {
+			http.Error(w, "couldn't copy the overlay pack", 500)
+			return
+		}
+		app.hub.Broadcast(chat.Event{Type: "settings"})
+		w.WriteHeader(204)
+	})
+
 	// The background picture behind every alert card.
 	mux.HandleFunc("/api/alert-image", func(w http.ResponseWriter, r *http.Request) {
 		uploadHandler(app, w, r, alertImageName, maxImageBytes, false)

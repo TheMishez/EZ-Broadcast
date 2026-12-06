@@ -239,5 +239,8 @@ body.alerts { background: transparent; overflow: hidden; }
   border-radius: var(--radius-sm); padding: 6px 8px; font: 13px var(--font); min-width: 0; }
 .sound-row .sound-file { grid-column: 1 / -1; margin: 0; }
 .media-row { grid-template-columns: auto auto 1fr; }
+.pack-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; flex-wrap: wrap; }
+.pack-row[hidden] { display: none; }
+.pack-row .hint { margin: 0; }
 .sound-row .sound-file.err { color: #ff6b6b; }
 .btn.small { padding: 5px 10px; font-size: 12px; }

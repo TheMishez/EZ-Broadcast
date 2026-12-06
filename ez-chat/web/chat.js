@@ -236,6 +236,7 @@
       fillSounds(cfg.alerts, st.soundFiles);
       showImage(st.backgroundFile);
       showMedia(st.mediaFiles);
+      document.getElementById("alert-pack-row").hidden = !st.pack;
       showView("settings");
     }
     function closeSettings() { showView("feed"); }
@@ -320,6 +321,18 @@
       }
       updatePreview();
     }
+    const packBtn = document.getElementById("alert-pack");
+    packBtn.onclick = async () => {
+      const status = document.getElementById("alert-pack-status");
+      const res = await fetch("/api/alert-pack", { method: "POST" }).catch(() => null);
+      if (!res || !res.ok) {
+        status.textContent = res ? (await res.text()).trim() : "Couldn't load the pack";
+        return;
+      }
+      const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+      showMedia(st.mediaFiles);
+      status.textContent = "EZ overlay pack loaded ✓";
+    };
     for (const row of mediaRows) {
       const ev = row.dataset.event;
       const picker = row.querySelector("input[type=file]");

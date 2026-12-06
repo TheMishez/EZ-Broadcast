@@ -91,6 +91,8 @@ type AlertStyle struct {
 	BackgroundFile int64 `json:"backgroundFile,omitempty"`
 	// Only in replies: which alert types have their own image/GIF/video ("all" = any type).
 	MediaFiles map[string]MediaFile `json:"mediaFiles,omitempty"`
+	// Only in replies: whether the EZ overlay pack is installed.
+	Pack bool `json:"pack,omitempty"`
 }
 
 // The alert types that can each have their own sound.

@@ -121,6 +121,10 @@
           <input type="range" name="alerts.mediaSize" min="40" max="600" step="10"></label>
         <label class="check wide"><input type="checkbox" id="alert-box" checked> Show the box (background, border and glow)</label>
       </div>
+      <div class="pack-row" id="alert-pack-row" hidden>
+        <button class="btn small" id="alert-pack">Use the EZ overlay pack</button>
+        <span class="hint small" id="alert-pack-status">Animated EZ alerts for subs, gifts, donations and raids.</span>
+      </div>
       <div class="sounds" id="alert-media">
         <div class="sound-row media-row" data-event="all">
           <span class="sound-label">Every alert</span>
@@ -262,7 +266,7 @@
       <ol class="steps">
         <li>Open <b>⚙</b> and click <b>Copy</b> next to the alerts URL.</li>
         <li>In OBS, add a <b>Browser</b> source (e.g. 800 × 300), paste the URL and tick <b>Control audio via OBS</b> so you can set the chime's volume.</li>
-        <li>Click <b>Test alert</b> in ⚙ to see it. Change its image or GIF, where the text goes, colors, sizes and background picture right there too (there's a live preview), pick a sound for each kind of event (or upload your own), then click <b>Save</b>.</li>
+        <li>Click <b>Test alert</b> in ⚙ to see it. Change its image or GIF (or click <b>Use the EZ overlay pack</b> for the animated EZ alerts), where the text goes, colors, sizes and background picture right there too (there's a live preview), pick a sound for each kind of event (or upload your own), then click <b>Save</b>.</li>
       </ol>
       <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants, TikTok gifts, and Twitch raids and Kick hosts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
     </div>
