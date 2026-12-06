@@ -48,7 +48,7 @@ ez-chat/              EZ Chat helper app (Go, no dependencies)
 
 ## Building
 
-Windows + PowerShell 7 + Visual Studio 2022 or newer (C++ workload, plus *C++ Clang tools* for `llvm-cvtres`) + CMake + Go + [Inno Setup 6](https://jrsoftware.org/isinfo.php). Run from a *Developer PowerShell for VS* (x64):
+Windows + PowerShell 7 + Visual Studio 2022 or newer (C++ workload) + CMake + Go + [Inno Setup 6](https://jrsoftware.org/isinfo.php). Run from a *Developer PowerShell for VS* (x64):
 
 ```powershell
 ./scripts/fetch.ps1 -Update        # first time / to bump versions: writes plugins.lock.json
