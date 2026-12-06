@@ -44,6 +44,11 @@ func (k *Kick) Run(ctx context.Context, out chat.Sink) error {
 			return fmt.Errorf("couldn't look up chatroom for %q (%v) — paste the chatroom ID in settings", slug, err)
 		}
 	}
+	if slug != "" {
+		vctx, stopViewers := context.WithCancel(ctx)
+		defer stopViewers()
+		pollViewers(vctx, out, kickViewers(slug))
+	}
 	key := k.PusherKey
 	if key == "" {
 		key = defaultKickPusherKey

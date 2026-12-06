@@ -61,6 +61,9 @@ func (y *YouTube) Run(ctx context.Context, out chat.Sink) error {
 		return err
 	}
 	out.Status("live", in)
+	vctx, stopViewers := context.WithCancel(ctx)
+	defer stopViewers()
+	pollViewers(vctx, out, ytViewers(videoID, cfg.clientVersion))
 
 	cont := cfg.continuation
 	for {

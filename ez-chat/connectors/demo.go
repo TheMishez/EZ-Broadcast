@@ -35,9 +35,15 @@ func (d *Demo) Run(ctx context.Context, out chat.Sink) error {
 	out.Status("live", "demo")
 	r := rand.New(rand.NewSource(time.Now().UnixNano() + int64(len(d.Name))))
 	n := 0
+	viewers := 20 + r.Intn(400)
+	reportViewers(out, viewers)
 	for {
 		if !sleepCtx(ctx, time.Duration(1200+r.Intn(2500))*time.Millisecond) {
 			return nil
+		}
+		if r.Intn(4) == 0 {
+			viewers = max(1, viewers+r.Intn(21)-8)
+			reportViewers(out, viewers)
 		}
 		l := demoLines[r.Intn(len(demoLines))]
 		n++

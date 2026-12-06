@@ -97,6 +97,8 @@
     const jump = document.getElementById("jump");
     const statusBar = document.getElementById("statuses");
     const settings = document.getElementById("settings");
+    const events = document.getElementById("events");
+    const tabs = document.getElementById("tabs");
     const seen = new Set();
     const statuses = {};
     let anyConfigured = false;
@@ -183,7 +185,88 @@
         body: JSON.stringify(off ? {} : { message: row.msg }) }).catch(() => {});
     });
 
+    // ---- viewers (all platforms) and the Events tab ----
+    const viewersBox = document.getElementById("viewers");
+    const viewersTotal = document.getElementById("viewers-total");
+    const viewerSplit = document.getElementById("viewer-split");
+    const eventList = document.getElementById("event-list");
+    const eventsBadge = document.getElementById("events-badge");
+    const fmtNum = (n) => n.toLocaleString();
+    let viewers = {};
+    let eventItems = [];
+    let unseenEvents = 0;
+    let eventsLoaded = false;
+    function renderViewers() {
+      const keys = Object.keys(PLATFORMS).filter((k) => viewers[k] != null);
+      const total = keys.reduce((t, k) => t + viewers[k], 0);
+      viewersBox.hidden = !keys.length;
+      viewersTotal.textContent = fmtNum(total);
+      viewersBox.title = keys.length
+        ? "Watching now: " + keys.map((k) => `${PLATFORMS[k].name} ${fmtNum(viewers[k])}`).join(" · ")
+        : "";
+      viewerSplit.textContent = "";
+      for (const k of keys) {
+        const chip = el("span", "vchip");
+        chip.append(el("span", `pill ${k}`, PLATFORMS[k].letter), el("b", null, fmtNum(viewers[k])));
+        chip.title = PLATFORMS[k].name;
+        viewerSplit.append(chip);
+      }
+      viewerSplit.hidden = !keys.length;
+    }
+    const EVENT_WORDS = { sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid" };
+    function ago(t) {
+      const s = Math.max(0, (Date.now() - new Date(t)) / 1000);
+      if (s < 60) return "now";
+      if (s < 3600) return Math.floor(s / 60) + "m";
+      return Math.floor(s / 3600) + "h";
+    }
+    function renderEvents() {
+      eventsBadge.hidden = !unseenEvents;
+      eventsBadge.textContent = unseenEvents > 99 ? "99+" : unseenEvents;
+      if (events.hidden) return;
+      eventList.textContent = "";
+      if (!eventItems.length) {
+        eventList.append(el("div", "empty small", "Subs, gifts, donations and raids from every platform show up here."));
+        return;
+      }
+      eventItems.forEach((m, i) => {
+        const row = el("div", `event e-${m.alert}`);
+        const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
+        const pill = el("span", `pill ${m.platform}`, p.letter);
+        pill.title = p.name;
+        const body = el("div", "event-body");
+        const top = el("div", "event-top");
+        top.append(el("span", "event-kind", EVENT_WORDS[m.alert] || m.alert), el("b", "user", m.user || "Someone"));
+        if (m.amount) top.append(el("span", "amount", m.amount));
+        body.append(top);
+        const text = (m.parts || []).map((x) => x.text || "").join("").trim();
+        if (text) body.append(el("div", "event-text", text));
+        const when = el("span", "event-time", ago(m.time));
+        when.title = new Date(m.time).toLocaleString();
+        const replay = el("button", "btn small", "Replay");
+        replay.title = "Show this alert on stream again";
+        replay.onclick = async () => {
+          const ok = await fetch(`/api/events/${i}/replay`, { method: "POST" }).then((r) => r.ok).catch(() => false);
+          replay.textContent = ok ? "Sent ✓" : "Failed";
+          setTimeout(() => (replay.textContent = "Replay"), 1500);
+        };
+        row.append(pill, body, when, replay);
+        eventList.append(row);
+      });
+    }
+    async function loadEvents() {
+      const r = await fetch("/api/events", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (!r) return;
+      eventItems = r.events || [];
+      eventsLoaded = true;
+      renderEvents();
+    }
+    loadEvents();
+    setInterval(() => { if (!events.hidden) renderEvents(); }, 30000); // refresh "5m ago"
+    for (const t of tabs.querySelectorAll(".tab")) t.onclick = () => showView(t.dataset.tab);
+
     connect((ev) => {
+      if (ev.type === "viewers") { viewers = ev.viewers || {}; renderViewers(); return; }
       if (ev.type === "highlight") { highlighted = ev.message || null; markHighlighted(); return; }
       if (ev.type === "status") {
         statuses[ev.status.platform] = ev.status;
@@ -197,6 +280,13 @@
       const key = `${m.platform}:${m.id}`;
       if (m.id && seen.has(key)) return; // history replay after reconnect
       if (m.id) seen.add(key);
+      // New alerts also go to the Events tab (history is already in /api/events).
+      if (m.alert && m.alert !== "none" && eventsLoaded && !eventItems.some((e) => sameMsg(e, m))) {
+        eventItems.unshift(m);
+        if (eventItems.length > 100) eventItems.pop();
+        if (events.hidden) unseenEvents++;
+        renderEvents();
+      }
       const empty = feed.querySelector(".empty");
       if (empty) empty.remove();
       const stick = atBottom();
@@ -245,7 +335,7 @@
       o[ks[ks.length - 1]] = v;
     }
 
-    // ---- views: chat feed / settings / help ----
+    // ---- views: chat feed / events / settings / help ----
     const help = document.getElementById("help");
     const settingsBtn = document.getElementById("settings-btn");
     const helpBtn = document.getElementById("help-btn");
@@ -254,13 +344,17 @@
     function showView(name) {
       view = name;
       feed.hidden = name !== "feed";
+      events.hidden = name !== "events";
+      tabs.hidden = name === "settings" || name === "help";
+      for (const t of tabs.querySelectorAll(".tab")) t.classList.toggle("active", t.dataset.tab === name);
+      if (name === "events") { unseenEvents = 0; renderEvents(); }
       settings.hidden = name !== "settings";
       help.hidden = name !== "help";
       settingsBtn.classList.toggle("active", name === "settings");
       helpBtn.classList.toggle("active", name === "help");
       jump.hidden = true;
       if (name === "feed") feed.scrollTop = feed.scrollHeight;
-      else (name === "help" ? help : settings).scrollTop = 0;
+      else if (name !== "events") (name === "help" ? help : settings).scrollTop = 0;
     }
 
     async function openSettings() {

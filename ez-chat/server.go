@@ -95,6 +95,7 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	addImageRoutes(mux, app)
 	addUpdateRoutes(mux, app)
 	addGoalRoutes(mux, app)
+	addEventRoutes(mux, app)
 
 	// Show a chat message on stream (the dock's click-to-highlight), or hide it.
 	mux.HandleFunc("POST /api/highlight", func(w http.ResponseWriter, r *http.Request) {

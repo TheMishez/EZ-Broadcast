@@ -199,6 +199,9 @@ type App struct {
 	goalMu   sync.Mutex
 	progress map[string]float64 // goal type -> amount so far (saved in goals.json)
 
+	eventMu sync.Mutex
+	events  []chat.Message // recent alerts (subs, gifts, donations, raids), oldest first
+
 	mu     sync.Mutex
 	cfg    Config
 	cancel context.CancelFunc
@@ -278,7 +281,10 @@ func main() {
 
 	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
 	app.loadGoals()
-	app.hub.OnPublish = app.countGoal
+	app.hub.OnPublish = func(m chat.Message) {
+		app.countGoal(m)
+		app.recordEvent(m)
+	}
 	if *demo {
 		for _, p := range platforms {
 			go chat.Supervise(context.Background(), app.hub, &connectors.Demo{Name: p})

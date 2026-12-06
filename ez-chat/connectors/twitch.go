@@ -30,6 +30,10 @@ func (t *Twitch) Run(ctx context.Context, out chat.Sink) error {
 		return fmt.Errorf("no channel set")
 	}
 
+	vctx, stopViewers := context.WithCancel(ctx)
+	defer stopViewers()
+	pollViewers(vctx, out, twitchViewers(ch))
+
 	d := &net.Dialer{Timeout: 15 * time.Second}
 	conn, err := tls.DialWithDialer(d, "tcp", "irc.chat.twitch.tv:6697", &tls.Config{ServerName: "irc.chat.twitch.tv"})
 	if err != nil {

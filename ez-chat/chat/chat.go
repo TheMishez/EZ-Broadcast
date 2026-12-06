@@ -72,6 +72,12 @@ type Sink interface {
 	Status(state, detail string)
 }
 
+// ViewerSink is a Sink that also takes a live viewer count (-1 = unknown).
+type ViewerSink interface {
+	Sink
+	Viewers(n int)
+}
+
 // Connector is implemented once per platform.
 // Run blocks until ctx is cancelled or the connection fails; the supervisor reconnects.
 type Connector interface {
@@ -85,10 +91,12 @@ const historySize = 200
 
 type Event struct {
 	// "message" | "status" | "clear" | "live" | "test-alert" | "settings" |
-	// "highlight" (Message = the chat message shown on stream, nil = none)
-	Type    string   `json:"type"`
-	Message *Message `json:"message,omitempty"`
-	Status  *Status  `json:"status,omitempty"`
+	// "highlight" (Message = the chat message shown on stream, nil = none) |
+	// "viewers" (Viewers = people watching now, per platform)
+	Type    string         `json:"type"`
+	Message *Message       `json:"message,omitempty"`
+	Status  *Status        `json:"status,omitempty"`
+	Viewers map[string]int `json:"viewers,omitempty"`
 }
 
 type Hub struct {
@@ -99,11 +107,12 @@ type Hub struct {
 	history   []Message
 	highlight *Message // the chat message picked to show on stream
 	statuses  map[string]Status
+	viewers   map[string]int
 	subs      map[chan Event]struct{}
 }
 
 func NewHub() *Hub {
-	return &Hub{statuses: map[string]Status{}, subs: map[chan Event]struct{}{}}
+	return &Hub{statuses: map[string]Status{}, viewers: map[string]int{}, subs: map[chan Event]struct{}{}}
 }
 
 func (h *Hub) Publish(m Message) {
@@ -127,7 +136,45 @@ func (h *Hub) SetStatus(s Status) {
 	h.mu.Lock()
 	h.statuses[s.Platform] = s
 	h.broadcastLocked(Event{Type: "status", Status: &s})
+	if _, ok := h.viewers[s.Platform]; ok && s.State != "live" {
+		delete(h.viewers, s.Platform) // offline: its count no longer adds up
+		h.broadcastLocked(h.viewersEventLocked())
+	}
 	h.mu.Unlock()
+}
+
+// SetViewers records how many people watch on a platform (n < 0 = unknown).
+func (h *Hub) SetViewers(platform string, n int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	old, had := h.viewers[platform]
+	if n < 0 {
+		if !had {
+			return
+		}
+		delete(h.viewers, platform)
+	} else {
+		if had && old == n {
+			return
+		}
+		h.viewers[platform] = n
+	}
+	h.broadcastLocked(h.viewersEventLocked())
+}
+
+// Viewers returns a copy of the current per-platform viewer counts.
+func (h *Hub) Viewers() map[string]int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.viewersEventLocked().Viewers
+}
+
+func (h *Hub) viewersEventLocked() Event {
+	v := make(map[string]int, len(h.viewers))
+	for k, n := range h.viewers {
+		v[k] = n
+	}
+	return Event{Type: "viewers", Viewers: v}
 }
 
 // Broadcast sends an event to everyone connected without keeping it in the
@@ -167,6 +214,9 @@ func (h *Hub) Subscribe() (snapshot []Event, live chan Event, cancel func()) {
 		m := h.history[i]
 		snapshot = append(snapshot, Event{Type: "message", Message: &m})
 	}
+	if len(h.viewers) > 0 {
+		snapshot = append(snapshot, h.viewersEventLocked())
+	}
 	if h.highlight != nil {
 		hl := *h.highlight
 		snapshot = append(snapshot, Event{Type: "highlight", Message: &hl})
@@ -191,6 +241,7 @@ func (s sink) Emit(m Message) { m.Platform = s.platform; s.hub.Publish(m) }
 func (s sink) Status(state, detail string) {
 	s.hub.SetStatus(Status{Platform: s.platform, State: state, Detail: detail})
 }
+func (s sink) Viewers(n int) { s.hub.SetViewers(s.platform, n) }
 
 // Supervise runs a connector forever, reconnecting with backoff, until ctx ends.
 func Supervise(ctx context.Context, hub *Hub, c Connector) {

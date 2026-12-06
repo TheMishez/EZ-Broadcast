@@ -95,3 +95,43 @@ func TestGoals(t *testing.T) {
 		t.Fatalf("after set: %+v", g)
 	}
 }
+
+func TestEvents(t *testing.T) {
+	web, _ := fs.Sub(webFS, "web")
+	app := &App{hub: chat.NewHub(), cfgPath: filepath.Join(t.TempDir(), "ez-chat.json")}
+	app.hub.OnPublish = app.recordEvent
+	h := newServer(app, web, 17770)
+	app.hub.Publish(chat.Message{Platform: "twitch", ID: "1", Kind: "chat", User: "a"})
+	app.hub.Publish(chat.Message{Platform: "twitch", ID: "2", Alert: "sub", User: "first"})
+	app.hub.Publish(chat.Message{Platform: "kick", ID: "3", Alert: "raid", User: "second"})
+	app.hub.SetStatus(chat.Status{Platform: "kick", State: "live"})
+	app.hub.SetViewers("kick", 12)
+	do := func(method, path string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, nil)
+		req.Host = "127.0.0.1:17770"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	var got struct {
+		Events  []chat.Message `json:"events"`
+		Viewers map[string]int `json:"viewers"`
+	}
+	if err := json.Unmarshal(do("GET", "/api/events").Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Events) != 2 || got.Events[0].User != "second" || got.Viewers["kick"] != 12 {
+		t.Fatalf("events: %+v", got)
+	}
+	_, live, cancel := app.hub.Subscribe()
+	defer cancel()
+	if c := do("POST", "/api/events/1/replay").Code; c != 204 {
+		t.Fatalf("replay: %d", c)
+	}
+	if e := <-live; e.Type != "test-alert" || e.Message.User != "first" || e.Message.ID != "" {
+		t.Fatalf("replayed: %+v", e)
+	}
+	if c := do("POST", "/api/events/5/replay").Code; c != 404 {
+		t.Fatalf("missing: %d", c)
+	}
+}

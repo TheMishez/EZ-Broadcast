@@ -15,7 +15,17 @@
   </header>
   <button class="update-bar" id="update-bar" hidden title="Opens the new installer in your browser"></button>
 
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="feed">Chat</button>
+    <button class="tab" data-tab="events">Events <span class="tab-badge" id="events-badge" hidden></span></button>
+    <span class="viewers" id="viewers" hidden title="People watching now, all platforms"><span class="eye" aria-hidden="true"></span><b id="viewers-total">0</b> watching</span>
+  </nav>
+
   <main id="feed" class="feed" aria-live="polite"></main>
+  <section id="events" class="events" hidden>
+    <div class="viewer-split" id="viewer-split"></div>
+    <div class="event-list" id="event-list"></div>
+  </section>
   <button id="jump" class="jump" hidden>New messages ↓</button>
 
   <section id="settings" class="settings" hidden>
