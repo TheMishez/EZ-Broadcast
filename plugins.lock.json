@@ -77,6 +77,24 @@
       "asset": "replay-source-1.8.2-windows.zip",
       "url": "https://github.com/exeldro/obs-replay-source/releases/download/1.8.2/replay-source-1.8.2-windows.zip",
       "sha256": "7c1d3a740a77d89be5177ffde7028e04991dc6a3d1e43de2d47b15ecaaa492a4"
+    },
+    "dsk": {
+      "tag": "0.4.5",
+      "asset": "downstream-keyer-0.4.5-windows-programdata.zip",
+      "url": "https://github.com/exeldro/obs-downstream-keyer/releases/download/0.4.5/downstream-keyer-0.4.5-windows-programdata.zip",
+      "sha256": "7a954309c186bbaabab994a1763c4bd632d449c4fcfa7148fe9d06bda372262d"
+    },
+    "waveform": {
+      "tag": "v1.9.1",
+      "asset": "Waveform_v1.9.1_OBS_32.0.4_Windows_x86_64.zip",
+      "url": "https://github.com/phandasm/waveform/releases/download/v1.9.1/Waveform_v1.9.1_OBS_32.0.4_Windows_x86_64.zip",
+      "sha256": "db7a44985ff799949dd57e4477381fa83ad417a6ed1020976cd9dfdbefa4cdff"
+    },
+    "inputoverlay": {
+      "tag": "5.1.3",
+      "asset": "input-overlay-5.1.3-windows-x64.zip",
+      "url": "https://github.com/univrsal/input-overlay/releases/download/5.1.3/input-overlay-5.1.3-windows-x64.zip",
+      "sha256": "b2851522cb40a1133f489f5c035cc5bfbc92881111037d00467da429ce768a8e"
     }
   }
 }
