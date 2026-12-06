@@ -12,6 +12,8 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 
+// Every resource API is declared CharSet.Unicode: the default binds the ANSI (...A)
+// variants, which hand back resource names as 8-bit strings.
 public static class IconPatch
 {
     const uint LOAD_LIBRARY_AS_DATAFILE = 0x2, LOAD_LIBRARY_AS_IMAGE_RESOURCE = 0x20;
@@ -22,11 +24,11 @@ public static class IconPatch
     [DllImport("kernel32")] static extern bool FreeLibrary(IntPtr h);
     [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
     static extern IntPtr BeginUpdateResource(string file, bool deleteExisting);
-    [DllImport("kernel32", SetLastError = true)]
+    [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
     static extern bool UpdateResource(IntPtr h, IntPtr type, IntPtr name, ushort lang, byte[] data, uint size);
     [DllImport("kernel32", SetLastError = true)]
     static extern bool EndUpdateResource(IntPtr h, bool discard);
-    [DllImport("kernel32", SetLastError = true)]
+    [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
     static extern IntPtr FindResourceEx(IntPtr h, IntPtr type, IntPtr name, ushort lang);
     [DllImport("kernel32")] static extern IntPtr LoadResource(IntPtr h, IntPtr res);
     [DllImport("kernel32")] static extern IntPtr LockResource(IntPtr res);
@@ -34,8 +36,8 @@ public static class IconPatch
 
     delegate bool EnumNameProc(IntPtr h, IntPtr type, IntPtr name, IntPtr param);
     delegate bool EnumLangProc(IntPtr h, IntPtr type, IntPtr name, ushort lang, IntPtr param);
-    [DllImport("kernel32")] static extern bool EnumResourceNames(IntPtr h, IntPtr type, EnumNameProc cb, IntPtr param);
-    [DllImport("kernel32")] static extern bool EnumResourceLanguages(IntPtr h, IntPtr type, IntPtr name, EnumLangProc cb, IntPtr param);
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool EnumResourceNames(IntPtr h, IntPtr type, EnumNameProc cb, IntPtr param);
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool EnumResourceLanguages(IntPtr h, IntPtr type, IntPtr name, EnumLangProc cb, IntPtr param);
 
     static bool IsIntResource(IntPtr p) { return ((ulong)p.ToInt64() >> 16) == 0; }
 
