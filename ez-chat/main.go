@@ -11,6 +11,7 @@ import (
 	"embed"
 	"errors"
 	"flag"
+	"fmt"
 	"io/fs"
 	"log"
 	"net"
@@ -200,6 +201,8 @@ type App struct {
 	goalMu   sync.Mutex
 	progress map[string]float64 // goal type -> amount so far (saved in goals.json)
 
+	setup *setupState // the setup wizard; nil in tests that don't need it
+
 	eventMu sync.Mutex
 	events  []chat.Message // recent alerts (subs, gifts, donations, raids), oldest first
 
@@ -282,6 +285,9 @@ func main() {
 	}
 
 	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
+	app.setup = &setupState{dir: dir, obsDir: filepath.Join(dir, "..", "config", "obs-studio"), done: make(chan struct{})}
+	// First launch with nothing set up yet: the setup wizard opens before OBS.
+	app.setup.first = *launchOBS && app.setup.needsFirstSetup()
 	app.loadGoals()
 	app.hub.OnPublish = func(m chat.Message) {
 		app.countGoal(m)
@@ -307,8 +313,24 @@ func main() {
 	log.Printf("EZ Chat on http://127.0.0.1:%d", cfg.Port)
 
 	if *launchOBS {
-		runOBS(dir, *obsPath)
-		return // OBS closed: shut down with it
+		if app.setup.first {
+			if err := openBrowser(fmt.Sprintf("http://127.0.0.1:%d/setup", cfg.Port)); err == nil {
+				select { // finished or skipped; don't hold OBS back forever
+				case <-app.setup.done:
+				case <-time.After(20 * time.Minute):
+				}
+			}
+			app.setup.mu.Lock()
+			app.setup.first = false
+			app.setup.mu.Unlock()
+		}
+		if !obsRunning() {
+			runOBS(dir, *obsPath)
+		} else {
+			waitForOBSGone()
+		}
+		applyPendingSetup(app.setup) // setup saved while OBS was open
+		return                       // OBS closed: shut down with it
 	}
 	select {}
 }

@@ -51,7 +51,7 @@ starting = browser("EZ Starting Soon", "/screen?type=starting", 1920, 1080, rest
 brb = browser("EZ BRB", "/screen?type=brb", 1920, 1080, restart=True)
 ending = browser("EZ Ending", "/screen?type=ending", 1920, 1080, restart=True)
 background = browser("EZ Background", "/screen?type=bg", 1920, 1080)
-alerts = browser("EZ Alerts", "/alerts", 800, 300, audio=True)
+alerts = browser("EZ Alerts", "/alerts", 800, 450, audio=True)
 chat = browser("EZ Chat Overlay", "/overlay?fade=30", 420, 600)
 highlight = browser("EZ Highlight", "/highlight", 900, 280)
 sub_goal = browser("EZ Sub Goal", "/goal?type=subs", 560, 110)
@@ -77,14 +77,14 @@ def scene(name, items):
     sources.insert(len([x for x in sources if x["id"] == "scene"]), s)
 
 
-scene("Starting Soon", [(starting, 0, 0, 1920, 1080), (alerts, 560, 40, 800, 300)])
+scene("Starting Soon", [(starting, 0, 0, 1920, 1080), (alerts, 560, 20, 800, 450)])
 scene("Gameplay", [
     (game, 0, 0, 1920, 1080),
     (cam, 32, 778, 480, 270), (frame, 32, 778, 480, 270),
     (sub_goal, 32, 24, 560, 110),
     (chat, 1468, 420, 420, 600),
     (highlight, 510, 770, 900, 280),
-    (alerts, 560, 40, 800, 300),
+    (alerts, 560, 20, 800, 450),
 ])
 scene("Just Chatting", [
     (background, 0, 0, 1920, 1080),
@@ -92,10 +92,10 @@ scene("Just Chatting", [
     (sub_goal, 64, 910, 560, 110), (don_goal, 784, 910, 560, 110),
     (chat, 1436, 150, 420, 720),
     (highlight, 254, 590, 900, 280),
-    (alerts, 560, 30, 800, 300),
+    (alerts, 560, 20, 800, 450),
 ])
-scene("BRB", [(brb, 0, 0, 1920, 1080), (alerts, 560, 40, 800, 300)])
-scene("Ending", [(ending, 0, 0, 1920, 1080), (alerts, 560, 40, 800, 300)])
+scene("BRB", [(brb, 0, 0, 1920, 1080), (alerts, 560, 20, 800, 450)])
+scene("Ending", [(ending, 0, 0, 1920, 1080), (alerts, 560, 20, 800, 450)])
 
 collection = {
     "name": "EZGG Live",

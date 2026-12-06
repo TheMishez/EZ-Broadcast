@@ -376,6 +376,12 @@
     function closeSettings() { showView("feed"); }
     settingsBtn.onclick = () => (view === "settings" ? closeSettings() : openSettings());
     helpBtn.onclick = () => showView(view === "help" ? "feed" : "help");
+    const runSetup = document.getElementById("run-setup");
+    runSetup.onclick = async () => {
+      const ok = await fetch("/api/setup/open", { method: "POST" }).then((r) => r.ok).catch(() => false);
+      runSetup.textContent = ok ? "Opened in your browser ✓" : "Open http://127.0.0.1:" + location.port + "/setup";
+      setTimeout(() => (runSetup.textContent = "Run setup"), 4000);
+    };
     help.querySelectorAll("[data-open-settings]").forEach((b) => (b.onclick = openSettings));
     help.querySelectorAll("[data-close-help]").forEach((b) => (b.onclick = () => showView("feed")));
     document.getElementById("cancel").onclick = closeSettings;
@@ -1003,16 +1009,7 @@
       };
       tick();
       timer = setInterval(tick, 250);
-      if ((all.socials || []).length || all.extra) {
-        const row = el("div", "screen-socials");
-        for (const s of all.socials || []) {
-          const chip = el("span", "screen-social");
-          chip.append(el("span", `pill ${s.platform}`), el("span", null, s.handle));
-          row.append(chip);
-        }
-        if (all.extra) row.append(el("span", "screen-social extra", all.extra));
-        box.append(row);
-      }
+      if (all.extra) box.append(el("div", "screen-site", all.extra));
       stage.append(box);
     }
     function load() {
@@ -1027,9 +1024,6 @@
   // ------------------------------------------------------------------ frame
   // A webcam border in the alert colors. Put it over the webcam, same size.
   function frame() {
-    const label = new URLSearchParams(location.search).get("label");
-    if (label) document.getElementById("frame-label").textContent = label;
-    else document.getElementById("frame-label").remove();
     const load = () => fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json())
       .then((st) => applyAlertStyle(document.documentElement, st)).catch(() => {});
     load();
