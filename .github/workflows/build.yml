@@ -62,6 +62,13 @@ jobs:
         shell: pwsh
         run: ./scripts/brand.ps1 -AppVersion $env:APP_VERSION
 
+      # The patched exe on its own, so its icon / name resources can be checked without installing
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obs64-patched
+          path: build/obs/bin/64bit/obs64.exe
+          retention-days: 7
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: ez-chat/go.mod

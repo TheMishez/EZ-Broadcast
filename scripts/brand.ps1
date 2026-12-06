@@ -11,8 +11,9 @@
        - headers from the OBS source at that tag
        - import libs generated from the obs.dll / obs-frontend-api.dll we ship
        - Qt from the same obs-deps release OBS pins for that tag (hash-checked)
-  2. Patches build/obs/bin/64bit/obs64.exe: EZ icon (Explorer, taskbar pin, Task Manager)
-     and "EZGG Live" as its description, which is the name Task Manager shows.
+  2. Patches build/obs/bin/64bit/obs64.exe: EZ icon (Explorer, taskbar pin, Task Manager;
+     scripts/IconPatch.cs) and "EZGG Live" as its description, which is the name
+     Task Manager shows.
      OBS's code signature is removed first, since editing the exe would break it anyway.
   3. Writes ez-chat/rsrc_windows_amd64.syso so `go build` gives ez-chat.exe the EZ icon
      and a proper name in Task Manager.
@@ -145,7 +146,9 @@ $manBefore = Join-Path $Build 'obs64.manifest.orig'
 $manAfter  = Join-Path $Build 'obs64.manifest.patched'
 mt -nologo "-inputresource:$exe;#1" "-out:$manBefore" | Out-Null
 if ($LASTEXITCODE) { throw "mt.exe couldn't read obs64.exe's manifest" }
-& $rcedit $exe --set-icon $Icon `
+# rcedit only for the name strings: its --set-icon adds a second icon instead of
+# replacing OBS's named one (IDI_ICON1), so Explorer kept showing the OBS logo.
+& $rcedit $exe `
   --set-version-string FileDescription $AppName `
   --set-version-string ProductName $AppName `
   --set-version-string CompanyName 'EZGGco'
@@ -155,6 +158,12 @@ if ($LASTEXITCODE) { throw "obs64.exe lost its manifest after rcedit" }
 if ((Get-FileHash $manBefore).Hash -ne (Get-FileHash $manAfter).Hash) {
   Write-Host (Get-Content $manAfter -Raw)
   throw "obs64.exe's manifest changed after rcedit"
+}
+Add-Type -Path (Join-Path $PSScriptRoot 'IconPatch.cs')
+Write-Host "  icon $([IconPatch]::Replace($exe, $Icon))"
+mt -nologo "-inputresource:$exe;#1" "-out:$manAfter" | Out-Null
+if ($LASTEXITCODE -or (Get-FileHash $manBefore).Hash -ne (Get-FileHash $manAfter).Hash) {
+  throw "obs64.exe's manifest changed after the icon patch"
 }
 Write-Host "  manifest intact"
 
