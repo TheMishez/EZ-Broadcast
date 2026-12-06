@@ -66,8 +66,6 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\bin\64bit\obs64.exe"; Workin
 Name: "{autodesktop}\{#AppName}";  Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; IconFilename: "{app}\ezgg-live.ico"; Components: not ezchat; Tasks: desktopicon
 
 [INI]
-; Browser docks (EZ Chat) draw garbled on some GPUs with browser hardware acceleration on
-Filename: "{app}\config\obs-studio\global.ini"; Section: "General"; Key: "BrowserHWAccel"; String: "false"; Components: core; Flags: createkeyifdoesntexist
 ; Use the EZ theme unless the user already picked a theme
 Filename: "{app}\config\obs-studio\user.ini"; Section: "Appearance"; Key: "Theme"; String: "com.ezggco.Yami.EZ"; Components: core; Flags: createkeyifdoesntexist
 ; Register the EZ Chat dock in OBS (only if the user has no custom browser docks yet)
