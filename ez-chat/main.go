@@ -1,9 +1,9 @@
-// EZ Chat — multi-platform chat for EZ Broadcast.
+// EZ Chat — multi-platform chat for EZGG Live.
 //
 // Runs a tiny local web server (127.0.0.1 only) that serves the chat dock and
 // overlay, and runs one connector per platform. When started with --launch-obs
 // it also starts OBS and exits when OBS closes, so streamers just open
-// "EZ Broadcast" and everything comes up together.
+// "EZGG Live" and everything comes up together.
 package main
 
 import (

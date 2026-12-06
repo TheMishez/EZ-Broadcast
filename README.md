@@ -1,8 +1,8 @@
-# EZ Broadcast
+# EZGG Live
 
 Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked set of plugins and a sensible default profile, in one installer. No bloat: users tick only the plugins they want.
 
-> EZ Broadcast is based on OBS Studio and is not affiliated with the OBS Project. We don't use the OBS name or logo in our branding.
+> EZGG Live is based on OBS Studio and is not affiliated with the OBS Project. We don't use the OBS name or logo in our branding.
 
 ## What you get
 
@@ -26,9 +26,11 @@ Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppressio
 
 **Default setup:** 1080p60 canvas, MKV recording with auto-remux to MP4, a 30-second replay buffer, and scenes for Starting Soon / Gameplay / Just Chatting / BRB / Ending.
 
+**EZGG Live look:** the running app carries the EZ icon (title bar, taskbar, Alt+Tab, tray, Task Manager, the .exe itself) and the window title reads *EZGG Live - Profile: … - Scenes: …*. The tray icon gets a red dot while you're live or recording and a pause badge while a recording is paused. See [Branding](#branding).
+
 **EZ theme:** OBS itself is recolored in EZGGco black, grey and yellow, matching EZ Reticle and EZ Chat (`config/obs-studio/themes/EZ.ovt`). It's a variant of OBS's built-in Yami theme, so it only changes colors and survives OBS updates. Users can switch back under *Settings → Appearance*.
 
-**Portable install:** EZ Broadcast keeps its settings in its own folder, so it never touches an existing OBS install on the same PC.
+**Portable install:** EZGG Live keeps its settings in its own folder, so it never touches an existing OBS install on the same PC.
 
 ## How it works
 
@@ -36,22 +38,25 @@ Built-in OBS features cover the rest (WebSocket, replay buffer, noise suppressio
 plugins.json          what we bundle (repo + asset pattern + default on/off)
 plugins.lock.json     exact versions + SHA256 actually shipped (generated, committed)
 scripts/fetch.ps1     downloads OBS + plugins, stages them, generates installer components
+scripts/brand.ps1     builds the brand plugin, puts the EZ icon + name on obs64.exe and ez-chat.exe
 installer/*.iss       Inno Setup installer (component picker = plugin picker)
 config/obs-studio/    default EZ profile, scene collection, UI settings
-branding/             logo + icon (and the script that generates them)
+branding/             logo + icons (and the script that generates them)
+ezgg-live-brand/      brand plugin (C++/Qt): EZ icon on every window + tray, EZGG Live title
 ez-chat/              EZ Chat helper app (Go, no dependencies)
 ```
 
 ## Building
 
-Windows + PowerShell 7 + [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+Windows + PowerShell 7 + Visual Studio 2022 or newer (C++ workload) + CMake + Go + [Inno Setup 6](https://jrsoftware.org/isinfo.php). Run from a *Developer PowerShell for VS* (x64):
 
 ```powershell
 ./scripts/fetch.ps1 -Update        # first time / to bump versions: writes plugins.lock.json
 ./scripts/fetch.ps1                # normal build: uses the lock, verifies hashes
+./scripts/brand.ps1 -AppVersion 0.1.0
 cd ez-chat; $env:GOOS='windows'; go build -ldflags "-H windowsgui -s -w" -o ../build/ez-chat/ez-chat.exe .; cd ..
-iscc /DAppVersion=0.1.0 installer\ez-broadcast.iss
-# -> dist\EZ-Broadcast-Setup-0.1.0.exe
+iscc /DAppVersion=0.1.0 installer\ezgg-live.iss
+# -> dist\EZGG-Live-Setup-0.1.0.exe
 ```
 
 CI (`.github/workflows/build.yml`) builds the installer on every push. Push a tag like `v0.1.0` to publish a GitHub Release.
@@ -71,9 +76,21 @@ To bump OBS or plugins, run the **Update plugin lock** workflow manually. It ope
 - [ ] EZ Chat: send messages / mod actions (currently read-only)
 - [ ] First-launch tips screen
 - [ ] EZ overlay pack (alerts and stinger matching EZGG branding)
-- [x] EZ Live logo + icon (`branding/`, regenerate with `python branding/tools/make_logo.py branding/ezgg-logo-source.png branding`)
-- [ ] EZ Live tray / window icon (needs a custom OBS build, see below)
+- [x] EZ Live logo + icon (`branding/`, regenerate with `python branding/tools/make_logo.py branding/ezgg-logo-source.png branding ezgg-live-brand/data/icons`)
+- [x] EZ icon on the window, tray, taskbar and Task Manager; EZGG Live window title
 
-## Branding limits of the bundle approach
+## Branding
 
-The installer, Start menu / desktop shortcuts and uninstaller use the EZ Live icon. The **window and system-tray icon while it's running is still OBS's**, because those icons are compiled into `obs64.exe`. Changing them means building OBS from source with our icon swapped in. That's a small patch rather than a real fork, and the best time to do it is when we decide to ship EZ Chat built in.
+We don't fork OBS. The official OBS release is shipped as-is apart from these changes, so features that rely on OBS's own build (like *Connect Account* for Twitch and YouTube) keep working:
+
+| Where | What does it |
+|---|---|
+| Title bar icon, taskbar, Alt+Tab, every dialog and projector | `ezgg-live-brand` plugin sets the EZ icon on each window as it opens |
+| System tray (idle / live / paused) | `ezgg-live-brand` plugin, following OBS's own tray states |
+| Window title: *EZGG Live - Profile: … - Scenes: …* | `ezgg-live-brand` plugin rewrites OBS's title whenever OBS updates it |
+| `obs64.exe` icon (Explorer, pinned taskbar) and its name in Task Manager | `scripts/brand.ps1` edits the exe's resources at build time |
+| `ez-chat.exe` icon and name in Task Manager | `scripts/brand.ps1` builds a Windows resource Go links in |
+
+The plugin is built against the exact OBS version in `plugins.lock.json` (OBS's headers at that tag, and the Qt build OBS pins for it), so bumping OBS rebuilds it automatically.
+
+Not covered: the process is still named `obs64.exe` in Task Manager's *Details* tab (renaming the exe would break OBS's own restart and EZ Chat's tracking), and the *About* dialog still shows OBS, which it should since EZGG Live is built on it. Editing `obs64.exe` removes the OBS Project's code signature, so SmartScreen may warn on first launch until we sign our builds.

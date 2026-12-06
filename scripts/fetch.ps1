@@ -32,7 +32,7 @@ if (-not $Update -and -not (Test-Path $LockPath)) {
 }
 $Lock = if (Test-Path $LockPath) { Get-Content $LockPath -Raw | ConvertFrom-Json } else { $null }
 
-$Headers = @{ 'User-Agent' = 'ez-broadcast-build'; 'Accept' = 'application/vnd.github+json' }
+$Headers = @{ 'User-Agent' = 'ezgg-live-build'; 'Accept' = 'application/vnd.github+json' }
 if ($env:GITHUB_TOKEN) { $Headers['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
 
 function Resolve-Release($repo, $tag, $assetRegex) {
@@ -53,7 +53,7 @@ function Get-Download($entry, $expectedSha) {
   $file = Join-Path $Cache $entry.asset
   if (-not (Test-Path $file)) {
     Write-Host "  downloading $($entry.asset)"
-    Invoke-WebRequest -Uri $entry.url -OutFile $file -Headers @{ 'User-Agent' = 'ez-broadcast-build' }
+    Invoke-WebRequest -Uri $entry.url -OutFile $file -Headers @{ 'User-Agent' = 'ezgg-live-build' }
   }
   $sha = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
   if ($expectedSha -and $sha -ne $expectedSha) {

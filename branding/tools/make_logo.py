@@ -3,6 +3,8 @@ from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
 src, outdir = sys.argv[1], sys.argv[2]
+# Optional 3rd arg: the brand plugin's icon folder (ezgg-live-brand/data/icons)
+icondir = sys.argv[3] if len(sys.argv) > 3 else None
 a = np.array(Image.open(src).convert("RGBA"))
 op = a[..., 3] > 0
 yel = op & (a[..., 0] > 200) & (a[..., 2] < 100)
@@ -33,7 +35,7 @@ wide = Image.new("RGBA", (W + live.width + gap - overlap, H), (0, 0, 0, 0))
 wide.alpha_composite(ez_img, (0, 0))
 wide.alpha_composite(live, (W + gap - overlap, H - live.height - int(H * 0.005)))
 wide = wide.crop(wide.getbbox())
-wide.save(f"{outdir}/ez-live-logo.png")
+wide.save(f"{outdir}/ezgg-live-logo.png")
 
 # --- Square icon frames
 def frame(size, with_live):
@@ -62,12 +64,42 @@ def frame(size, with_live):
 
 sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 frames = [frame(s, s >= 48) for s in sizes]
-frames[-1].save(f"{outdir}/ez-broadcast.ico", format="ICO",
+frames[-1].save(f"{outdir}/ezgg-live.ico", format="ICO",
                 sizes=[(s, s) for s in sizes], append_images=frames[:-1])
-frames[-1].save(f"{outdir}/ez-live-icon-256.png")
+frames[-1].save(f"{outdir}/ezgg-live-icon-256.png")
+
+# --- Tray icons for the brand plugin: the dark tile at every size (no LIVE text,
+# it's too small to read in the tray), plus a status badge like OBS's own tray icons.
+def badge(img, kind):
+    s = img.width * 8
+    big = img.resize((s, s), Image.LANCZOS)
+    d = ImageDraw.Draw(big)
+    r = int(s * 0.19)
+    cx, cy = s - r - int(s * 0.04), s - r - int(s * 0.04)
+    ring = int(s * 0.05)
+    d.ellipse([cx - r - ring, cy - r - ring, cx + r + ring, cy + r + ring], fill=(20, 20, 24, 255))
+    if kind == "live":
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(232, 52, 44, 255))
+    else:
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(253, 206, 20, 255))
+        bw, bh = int(r * 0.42), int(r * 1.1)
+        for dx in (-int(r * 0.33), int(r * 0.33)):
+            d.rectangle([cx + dx - bw // 2, cy - bh // 2, cx + dx + bw // 2, cy + bh // 2], fill=(20, 20, 24, 255))
+    return big.resize((img.width, img.width), Image.LANCZOS)
+
+if icondir:
+    import os
+    os.makedirs(icondir, exist_ok=True)
+    for s, fr in zip(sizes, frames):
+        fr.save(f"{icondir}/app-{s}.png")
+        tile = frame(s, False)
+        tile.save(f"{icondir}/tray-{s}.png")
+        badge(tile, "live").save(f"{icondir}/tray-live-{s}.png")
+        badge(tile, "paused").save(f"{icondir}/tray-paused-{s}.png")
 
 # preview sheet (dark + light background)
 sheet = Image.new("RGBA", (900, 420), (0, 0, 0, 0))
+preview = sys.argv[4] if len(sys.argv) > 4 else "/tmp/preview.png"
 for i, bg in enumerate([(32, 32, 32, 255), (243, 243, 243, 255)]):
     row = Image.new("RGBA", (900, 210), bg)
     x = 10
@@ -77,4 +109,4 @@ for i, bg in enumerate([(32, 32, 32, 255), (243, 243, 243, 255)]):
     lw = wide.resize((900 - x - 10, int(wide.height * (900 - x - 10) / wide.width)), Image.LANCZOS)
     row.alpha_composite(lw, (x, (210 - lw.height) // 2))
     sheet.alpha_composite(row, (0, i * 210))
-sheet.save("/tmp/preview.png")
+sheet.save(preview)
