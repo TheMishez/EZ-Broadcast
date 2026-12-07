@@ -402,8 +402,20 @@
       showMedia(st.mediaFiles);
       document.getElementById("alert-pack-row").hidden = !st.pack;
       loadGoals();
+      markSaved();
       showView("settings");
     }
+    // Changes only reach OBS on Save, though the preview updates as you go,
+    // so say so whenever something changed.
+    const unsavedNotes = document.querySelectorAll("[data-unsaved]");
+    // Uploads and the goal count save straight away, so they don't count.
+    const markUnsaved = (e) => {
+      const t = e.target.closest("input, select, textarea");
+      if (t && t.type !== "file" && !t.readOnly && !t.matches("[data-current]")) unsavedNotes.forEach((n) => (n.hidden = false));
+    };
+    function markSaved() { unsavedNotes.forEach((n) => (n.hidden = true)); }
+    settings.addEventListener("input", markUnsaved);
+    settings.addEventListener("change", markUnsaved);
     function closeSettings() { showView("feed"); }
     settingsBtn.onclick = () => (view === "settings" ? closeSettings() : openSettings());
     helpBtn.onclick = () => showView(view === "help" ? "feed" : "help");
@@ -676,7 +688,9 @@
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
-      return !!(res && res.ok);
+      const ok = !!(res && res.ok);
+      if (ok) markSaved();
+      return ok;
     }
     document.getElementById("save").onclick = async () => {
       if (await saveAll()) closeSettings();

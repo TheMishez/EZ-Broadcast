@@ -7,6 +7,7 @@ package connectors
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -18,9 +19,14 @@ import (
 	"github.com/TheMishez/EZ-Broadcast/ez-chat/chat"
 )
 
-// Public Pusher app key used by kick.com's own web client. Overridable in config
-// in case Kick rotates it.
-const defaultKickPusherKey = "32cbd69e4b950bf97679"
+// Pusher app key and cluster used by kick.com's own web client. Kick rotates
+// these (the old 32cbd69e… key stopped working in late 2026), so each connect
+// asks Kick for the current ones and only falls back to these. Overridable in
+// config.
+const (
+	defaultKickPusherKey     = "34bf7a0ff419a2a775b9"
+	defaultKickPusherCluster = "us2"
+)
 
 type Kick struct {
 	Channel    string // slug, e.g. "xqc"
@@ -37,11 +43,16 @@ func (k *Kick) Run(ctx context.Context, out chat.Sink) error {
 		return fmt.Errorf("no channel set")
 	}
 	room := k.ChatroomID
-	if room == 0 {
+	var channelID int64
+	if slug != "" {
 		var err error
-		room, err = kickChatroomID(ctx, slug)
-		if err != nil {
+		var lookedUp int64
+		channelID, lookedUp, err = kickChannel(ctx, slug)
+		if err != nil && room == 0 {
 			return fmt.Errorf("couldn't look up chatroom for %q (%v) — paste the chatroom ID in settings", slug, err)
+		}
+		if room == 0 {
+			room = lookedUp
 		}
 	}
 	if slug != "" {
@@ -49,12 +60,17 @@ func (k *Kick) Run(ctx context.Context, out chat.Sink) error {
 		defer stopViewers()
 		pollViewers(vctx, out, kickViewers(slug))
 	}
-	key := k.PusherKey
+	key, cluster := k.PusherKey, defaultKickPusherCluster
 	if key == "" {
 		key = defaultKickPusherKey
+		if channelID != 0 {
+			if k2, c2, err := kickPusherCredentials(ctx, channelID); err == nil {
+				key, cluster = k2, c2
+			}
+		}
 	}
 
-	ws, err := wsDial("wss://ws-us2.pusher.com/app/"+key+"?protocol=7&client=js&version=8.4.0&flash=false",
+	ws, err := wsDial("wss://ws-"+cluster+".pusher.com/app/"+key+"?protocol=7&client=js&version=8.4.0&flash=false",
 		http.Header{"Origin": {"https://kick.com"}, "User-Agent": {userAgent}})
 	if err != nil {
 		return err
@@ -128,20 +144,65 @@ func (k *Kick) Run(ctx context.Context, out chat.Sink) error {
 	}
 }
 
-func kickChatroomID(ctx context.Context, slug string) (int64, error) {
+// kickChannel looks up a channel's numeric ID and its chatroom ID.
+func kickChannel(ctx context.Context, slug string) (channelID, chatroomID int64, err error) {
 	body, err := httpGet(ctx, "https://kick.com/api/v2/channels/"+slug, map[string]string{"Accept": "application/json"})
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	var v struct {
+		ID       int64 `json:"id"`
 		Chatroom struct {
 			ID int64 `json:"id"`
 		} `json:"chatroom"`
 	}
 	if err := json.Unmarshal(body, &v); err != nil || v.Chatroom.ID == 0 {
-		return 0, fmt.Errorf("unexpected response")
+		return 0, 0, fmt.Errorf("unexpected response")
 	}
-	return v.Chatroom.ID, nil
+	return v.ID, v.Chatroom.ID, nil
+}
+
+// kickPusherCredentials asks Kick which Pusher app key and cluster its chat
+// uses right now, the same way kick.com's web client does.
+func kickPusherCredentials(ctx context.Context, channelID int64) (key, cluster string, err error) {
+	id := make([]byte, 16)
+	_, _ = rand.Read(id)
+	clientID := fmt.Sprintf("%x-%x-%x-%x-%x", id[0:4], id[4:6], id[6:8], id[8:10], id[10:])
+	body := fmt.Sprintf(`{"client":{"id":%q,"type":"web"},"capabilities":{"accepted_providers":[{"provider":"pusher"}]}}`, clientID)
+	b, err := httpPostJSON(ctx, fmt.Sprintf("https://web.kick.com/api/v1/realtime/channels/%d/chat/connection", channelID), body,
+		map[string]string{"Accept": "application/json", "Origin": "https://kick.com", "Referer": "https://kick.com/", "X-App-Platform": "web"})
+	if err != nil {
+		return "", "", err
+	}
+	return parseKickPusherCredentials(b)
+}
+
+var (
+	pusherKey     = regexp.MustCompile(`^[a-z0-9]{8,64}$`)
+	pusherCluster = regexp.MustCompile(`^[a-z0-9-]{2,16}$`)
+)
+
+func parseKickPusherCredentials(b []byte) (key, cluster string, err error) {
+	var v struct {
+		Data struct {
+			Connections []struct {
+				Provider    string `json:"provider"`
+				Credentials struct {
+					AppKey  string `json:"app_key"`
+					Cluster string `json:"cluster"`
+				} `json:"credentials"`
+			} `json:"connections"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(b, &v); err != nil {
+		return "", "", err
+	}
+	for _, c := range v.Data.Connections {
+		if c.Provider == "pusher" && pusherKey.MatchString(c.Credentials.AppKey) && pusherCluster.MatchString(c.Credentials.Cluster) {
+			return c.Credentials.AppKey, c.Credentials.Cluster, nil
+		}
+	}
+	return "", "", fmt.Errorf("no pusher connection offered")
 }
 
 type kickChatEvent struct {

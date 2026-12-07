@@ -166,7 +166,12 @@ details { margin-top: 12px; color: var(--muted); font-size: 12px; }
 details summary { cursor: pointer; margin-bottom: 10px; }
 details summary:hover { color: var(--text); }
 .copy-row { display: flex; gap: 6px; }
-.actions { display: flex; justify-content: flex-end; gap: 8px; padding: 2px 0 6px; }
+.actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 2px 0 6px; }
+.unsaved-note { color: var(--accent); font-size: 12px; font-weight: 600; }
+.actions .unsaved-note { margin-right: auto; }
+p.unsaved-note { margin: 6px 0 0; text-align: center; }
+.settings > .actions { position: sticky; bottom: 0; z-index: 5; margin: 0 -10px -10px; padding: 10px;
+  background: var(--bg); border-top: 1px solid var(--line); }
 .btn { background: var(--btn); color: var(--text); border: 1px solid var(--btn-line); border-radius: var(--radius-sm);
   padding: 7px 14px; font: 600 13px var(--font); cursor: pointer; white-space: nowrap; }
 .btn:hover { border-color: #3a3a3a; }
