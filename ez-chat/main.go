@@ -50,7 +50,8 @@ type Config struct {
 		Channel string `json:"channel"`
 	} `json:"youtube"`
 	Rumble struct {
-		APIURL string `json:"apiUrl"`
+		APIURL  string `json:"apiUrl"`
+		Channel string `json:"channel"` // only shown on the EZ screens; chat comes from APIURL
 	} `json:"rumble"`
 	Razo struct {
 		Channel string `json:"channel"`
@@ -225,6 +226,7 @@ func sameSources(a, b Config) bool {
 	a.Goals = b.Goals // goals and screens don't change which chats to connect to
 	a.Screens = b.Screens
 	a.Overlay = b.Overlay
+	a.Rumble.Channel = b.Rumble.Channel
 	a.Port, b.Port = 0, 0
 	return reflect.DeepEqual(a, b)
 }

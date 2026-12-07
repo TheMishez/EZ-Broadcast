@@ -9,8 +9,10 @@ func TestSocials(t *testing.T) {
 	c.YouTube.Channel = "https://www.youtube.com/@EZGG"
 	c.TikTok.Channel = "@ezgg.co"
 	c.Razo.Channel = "razo.tv/watch/ezgg"
+	c.Rumble.Channel = "https://rumble.com/c/EZGGco"
+	c.Rumble.APIURL = "https://rumble.com/-livestream-api/get-data?key=secret" // never shown
 	got := socials(c)
-	want := []Social{{"twitch", "EZGGco"}, {"kick", "ezgg"}, {"youtube", "@EZGG"}, {"tiktok", "@ezgg.co"}, {"razo", "ezgg"}}
+	want := []Social{{"twitch", "EZGGco"}, {"kick", "ezgg"}, {"youtube", "@EZGG"}, {"rumble", "EZGGco"}, {"tiktok", "@ezgg.co"}, {"razo", "ezgg"}}
 	if len(got) != len(want) {
 		t.Fatalf("%v", got)
 	}
