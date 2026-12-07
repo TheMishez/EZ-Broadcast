@@ -43,7 +43,14 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .brand-mark { height: 15px; width: auto; display: block; }
 .statuses { display: flex; gap: 4px; flex: 1; min-width: 0; justify-content: flex-end; }
 .status { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted);
-  padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); cursor: default; }
+  padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); cursor: pointer; }
+/* Click a status chip: why it isn't connected, in plain words. */
+.status-note { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; font-size: 12px; line-height: 1.45;
+  color: var(--text); background: var(--bg-inset); border-bottom: 1px solid var(--line); }
+.status-note[hidden] { display: none; }
+.status-note b { flex: none; }
+.status-note span { flex: 1; color: var(--muted); }
+.status-note button { flex: none; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
 .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
 .status.live { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-tint); }
 .status.live .dot { background: var(--accent); box-shadow: 0 0 6px rgba(251, 197, 13, .6); }

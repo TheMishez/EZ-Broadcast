@@ -40,7 +40,7 @@ func (r *Rumble) Run(ctx context.Context, out chat.Sink) error {
 			if ctx.Err() != nil {
 				return nil
 			}
-			return err
+			return rumbleError(body, err)
 		}
 		msgs, live, who, err := rumbleParse(body)
 		if err != nil {
@@ -50,7 +50,7 @@ func (r *Rumble) Run(ctx context.Context, out chat.Sink) error {
 		if live {
 			out.Status("live", who)
 		} else {
-			out.Status("waiting", "waiting for "+who+" to go live")
+			out.Status("waiting", rumbleWaiting(body, who))
 		}
 		for _, m := range msgs {
 			if seen.add(m.ID) {
@@ -70,6 +70,40 @@ func (r *Rumble) Run(ctx context.Context, out chat.Sink) error {
 			return nil
 		}
 	}
+}
+
+// rumbleError turns Rumble's "Forbidden" and friends into something to act on.
+func rumbleError(body []byte, err error) error {
+	var v struct {
+		Errors []struct {
+			Code string `json:"code"`
+		} `json:"errors"`
+	}
+	if json.Unmarshal(body, &v) == nil && len(v.Errors) > 0 {
+		switch v.Errors[0].Code {
+		case "401", "403", "404":
+			return fmt.Errorf("Rumble didn't accept your Live Stream API URL. Make a new one at rumble.com/account/livestream-api and paste it in ⚙")
+		}
+	}
+	return err
+}
+
+// rumbleWaiting explains a link that works but shows nothing live. Rumble
+// makes each API link for your user account or for one of your channels, and
+// it only sees streams on that one.
+func rumbleWaiting(body []byte, who string) string {
+	var v struct {
+		Type string `json:"type"`
+	}
+	json.Unmarshal(body, &v)
+	msg := "Waiting for " + who + " to go live on Rumble."
+	switch v.Type {
+	case "user":
+		msg += " This API link is for your user account (" + who + "), so it only sees streams there. If you stream on a channel, make a link for that channel at rumble.com/account/livestream-api."
+	case "channel":
+		msg += " This API link is for the channel " + who + ", so it only sees streams on that channel."
+	}
+	return msg + " Chat shows up a few seconds after Rumble marks the stream live."
 }
 
 type rumbleChatItem struct {
