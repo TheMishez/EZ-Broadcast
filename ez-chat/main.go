@@ -65,6 +65,7 @@ type Config struct {
 		Donations GoalConfig `json:"donations"`
 	} `json:"goals"`
 	Screens ScreensConfig `json:"screens"`
+	Overlay OverlayConfig `json:"overlay"`
 }
 
 // AlertStyle is how the alert box looks. Empty fields mean the EZ defaults.
@@ -219,6 +220,7 @@ func sameSources(a, b Config) bool {
 	a.Alerts, b.Alerts = AlertStyle{}, AlertStyle{}
 	a.Goals = b.Goals // goals and screens don't change which chats to connect to
 	a.Screens = b.Screens
+	a.Overlay = b.Overlay
 	a.Port, b.Port = 0, 0
 	return reflect.DeepEqual(a, b)
 }

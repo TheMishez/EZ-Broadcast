@@ -28,6 +28,10 @@ SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=..\branding\ezgg-live.ico
 UninstallDisplayIcon={app}\ezgg-live.ico
+; Windows' Restart Manager can't close OBS's browser-source processes, so
+; PrepareToInstall closes EZGG Live itself.
+CloseApplications=no
+RestartApplications=no
 LicenseFile=..\NOTICE.md
 DisableProgramGroupPage=yes
 
@@ -245,6 +249,55 @@ begin
   end;
   if Changed then
     SaveStringToFile(F, S, False);
+end;
+
+// PowerShell that picks this install's OBS, browser-source and EZ Chat
+// processes (not any other OBS on the PC).
+function EZGGProcs: String;
+var
+  Dir: String;
+begin
+  Dir := ExpandConstant('{app}\');
+  StringChangeEx(Dir, '''', '''''', True);
+  Result := 'Get-Process obs64,obs-browser-page,ez-chat -ErrorAction SilentlyContinue | ' +
+    'Where-Object { $_.Path -and $_.Path.StartsWith(''' + Dir + ''', ''OrdinalIgnoreCase'') }';
+end;
+
+function RunPowerShell(const Cmd: String): Integer;
+begin
+  if not Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' + Cmd + '"',
+    '', SW_HIDE, ewWaitUntilTerminated, Result) then
+    Result := -1;
+end;
+
+function EZGGRunning: Boolean;
+begin
+  Result := DirExists(ExpandConstant('{app}')) and
+    (RunPowerShell('if (' + EZGGProcs + ') { exit 1 } else { exit 0 }') = 1);
+end;
+
+// Asks OBS to close normally (so it saves its settings), then stops whatever is left.
+procedure CloseEZGG;
+begin
+  RunPowerShell('$p = ' + EZGGProcs + '; $p | Where-Object { $_.ProcessName -eq ''obs64'' } | ForEach-Object { [void]$_.CloseMainWindow() }; ' +
+    '$p | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue; ' + EZGGProcs + ' | Stop-Process -Force -ErrorAction SilentlyContinue');
+  Sleep(1000);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if not EZGGRunning then
+    exit;
+  if SuppressibleMsgBox('EZGG Live is open. Setup will close it to update it.' + #13#10#13#10 +
+      'If you''re streaming or recording, stop first, then click OK.', mbConfirmation, MB_OKCANCEL, IDOK) <> IDOK then
+  begin
+    Result := 'Close EZGG Live, then run Setup again.';
+    exit;
+  end;
+  CloseEZGG;
+  if EZGGRunning then
+    Result := 'EZGG Live is still open. Close OBS (and end ez-chat.exe in Task Manager if needed), then click Back and Next to try again.';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

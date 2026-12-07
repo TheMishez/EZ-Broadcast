@@ -398,6 +398,8 @@
       fillAlertForm(cfg.alerts);
       document.getElementById("screen-socials").checked = cfg.screens?.socials !== false;
       document.getElementById("screen-reactions").checked = cfg.screens?.reactions !== false;
+      document.getElementById("overlay-keep").checked = !!cfg.overlay?.keep;
+      document.querySelector('[name="overlay.fade"]').disabled = !!cfg.overlay?.keep;
       const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
       fillSounds(cfg.alerts, st.soundFiles);
       showImage(st.backgroundFile);
@@ -457,6 +459,9 @@
       if (t && t.type !== "file" && !t.readOnly && !t.matches("[data-current]")) unsavedNotes.forEach((n) => (n.hidden = false));
     };
     function markSaved() { unsavedNotes.forEach((n) => (n.hidden = true)); }
+    document.getElementById("overlay-keep").addEventListener("change", (e) => {
+      document.querySelector('[name="overlay.fade"]').disabled = e.target.checked;
+    });
     settings.addEventListener("input", markUnsaved);
     settings.addEventListener("change", markUnsaved);
     function closeSettings() { showView("feed"); }
@@ -717,6 +722,7 @@
       inputs.forEach((i) => {
         const v = i.value.trim();
         if (/^alerts\.(opacity|size|logo|width|mediaSize)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
+        else if (i.name === "overlay.fade") set(cfg, i.name, v === "" ? null : Math.max(1, parseInt(v, 10) || 30));
         else if (/^screens\.\w+\.minutes$/.test(i.name)) set(cfg, i.name, v === "" ? null : Math.max(0, parseInt(v, 10) || 0));
         else if (/^goals\.\w+\.target$/.test(i.name)) set(cfg, i.name, Math.max(0, parseFloat(v.replace(",", ".")) || 0));
         else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
@@ -729,6 +735,7 @@
       set(cfg, "alerts.animate", animOn.checked);
       set(cfg, "screens.socials", document.getElementById("screen-socials").checked);
       set(cfg, "screens.reactions", document.getElementById("screen-reactions").checked);
+      set(cfg, "overlay.keep", document.getElementById("overlay-keep").checked);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
@@ -747,7 +754,13 @@
   // ------------------------------------------------------------------ overlay
   function overlay() {
     const q = new URLSearchParams(location.search);
-    const fade = parseFloat(q.get("fade") ?? "30");
+    // Seconds before a message fades (0 = never: chat just scrolls). The dock's
+    // setting wins over the URL's ?fade= once it's been saved.
+    const urlFade = parseFloat(q.get("fade") ?? "30");
+    let fade = urlFade;
+    const loadFade = () => fetch("/api/overlay", { cache: "no-store" }).then((r) => r.json())
+      .then((o) => { fade = o.fade == null ? urlFade : o.fade; }).catch(() => {});
+    loadFade();
     const only = (q.get("platforms") || "").split(",").map((s) => s.trim()).filter(Boolean);
     const size = parseInt(q.get("size") || "", 10);
     if (size > 0) document.documentElement.style.setProperty("--size", size + "px");
@@ -755,7 +768,21 @@
     const seen = new Set();
     const startedAt = Date.now();
 
+    // Fade out messages older than the current setting (checked each second, so
+    // a change in the dock applies to messages already on screen).
+    setInterval(() => {
+      if (!(fade > 0)) return;
+      const now = Date.now();
+      for (const row of feed.children) {
+        if (!row.classList.contains("gone") && now - row._born > fade * 1000) {
+          row.classList.add("gone");
+          setTimeout(() => row.remove(), 800);
+        }
+      }
+    }, 1000);
+
     connect((ev) => {
+      if (ev.type === "settings") { loadFade(); return; }
       if (ev.type !== "message") return;
       const m = ev.message;
       if (only.length && !only.includes(m.platform)) return;
@@ -765,12 +792,9 @@
       if (m.id && seen.has(key)) return;
       if (m.id) seen.add(key);
       const row = renderMessage(m);
+      row._born = Date.now();
       feed.append(row);
       while (feed.childElementCount > 40) feed.firstElementChild.remove();
-      if (fade > 0) {
-        setTimeout(() => row.classList.add("gone"), fade * 1000);
-        setTimeout(() => row.remove(), fade * 1000 + 800);
-      }
     });
   }
 
