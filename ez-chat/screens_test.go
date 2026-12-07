@@ -34,10 +34,22 @@ func TestSocials(t *testing.T) {
 		t.Fatalf("bare handle: %v", s)
 	}
 	zero := 0
-	if m := *screenDefaults(ScreenConfig{Minutes: &zero}, "x", "y", 5).Minutes; m != 0 {
+	if m := *screenDefaults(ScreenConfig{Minutes: &zero}, "x", "y", 5, "arena").Minutes; m != 0 {
 		t.Fatal("0 minutes should turn the countdown off, got", m)
 	}
-	if m := *screenDefaults(ScreenConfig{}, "x", "y", 5).Minutes; m != 5 {
+	if m := *screenDefaults(ScreenConfig{}, "x", "y", 5, "arena").Minutes; m != 5 {
 		t.Fatal("default minutes", m)
+	}
+}
+
+func TestScreenBackgrounds(t *testing.T) {
+	if got := screenDefaults(ScreenConfig{}, "x", "y", 5, "aurora").Background; got != "aurora" {
+		t.Fatalf("default background: %q", got)
+	}
+	if got := screenDefaults(ScreenConfig{Background: "hex"}, "x", "y", 5, "aurora").Background; got != "hex" {
+		t.Fatalf("chosen background: %q", got)
+	}
+	if got := screenDefaults(ScreenConfig{Background: "x\" onload"}, "x", "y", 5, "aurora").Background; got != "aurora" {
+		t.Fatalf("unknown background must fall back: %q", got)
 	}
 }

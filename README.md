@@ -52,7 +52,7 @@ Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and Ti
 - **Viewers and events:** people watching on every platform added up at the top of the dock, and an Events tab with every sub, gift, donation and raid (Replay shows an alert again).
 - **Show a message on stream:** click a chat message in the dock and the `/highlight` Browser source shows it in your alert style.
 - **Goal bars:** `/goal?type=subs` and `/goal?type=donations` count every platform at once (title, target and progress in settings).
-- **EZ screens:** `/screen?type=starting|brb|ending` full-screen pages with a countdown, EZGGco.com at the top and your socials at the bottom, `/screen?type=bg` an animated EZ background, and `/frame` a webcam border.
+- **EZ screens:** `/screen?type=starting|brb|ending` full-screen pages with a countdown, EZGGco.com at the top and your socials at the bottom, `/screen?type=bg` an animated EZ background, and `/frame` a webcam border. Each screen has its own animated background (Arena, Speed, Aurora, Hex tech, Equalizer or Plain), and they burst with sparks when someone subs, donates or raids.
 - **Setup page** (`/setup`) and **update alerts** (below).
 
 See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
