@@ -124,6 +124,17 @@ begin
   Result := ExpandConstant('{app}\config\obs-studio\basic\scenes\');
 end;
 
+// True when an existing EZGG Live scene collection has nothing in any scene: the empty
+// placeholder scenes from before v0.1.4. Those are replaced with the ready-made scenes
+// instead of being kept. (OBS saves a "source_uuid" for every item in a scene.)
+function ScenesAreEmpty(const F: String): Boolean;
+var
+  S: AnsiString;
+begin
+  Result := LoadStringFromFile(F, S) and (Pos('"source_uuid"', S) = 0) and (Pos('"items": [{', S) = 0) and
+    (Pos('"items":[{', S) = 0);
+end;
+
 // Gives the ready-made copy its own name in OBS's Scene Collection menu.
 procedure NameReadyScenes;
 var
@@ -225,6 +236,13 @@ begin
   begin
     FreshAlertImages := not DirExists(ExpandConstant('{app}\ez-chat\images'));
     ScenesExisted := FileExists(ScenesDir + 'EZGG_Live.json');
+    // Empty old scenes: swap in the ready-made ones (the file is then copied as new)
+    if ScenesExisted and ScenesAreEmpty(ScenesDir + 'EZGG_Live.json') then
+    begin
+      DeleteFile(ScenesDir + 'EZGG_Live.json.empty-backup');
+      if RenameFile(ScenesDir + 'EZGG_Live.json', ScenesDir + 'EZGG_Live.json.empty-backup') then
+        ScenesExisted := False;
+    end;
   end;
   if CurStep = ssPostInstall then
   begin
