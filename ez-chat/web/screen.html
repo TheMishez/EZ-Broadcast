@@ -13,10 +13,12 @@
     ?type=brb        Be Right Back, with a countdown
     ?type=ending     Thanks for Watching
     ?type=bg         just the animated EZ background (Just Chatting)
+    &style=arena     optional: this source's background (arena, speed, aurora,
+                    hex, eq, plain), over the one picked in settings
   Tick "Refresh browser when scene becomes active" so the countdown restarts.
 -->
 <body class="ez-screen">
-  <div class="screen-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="screen-bg" aria-hidden="true"></div>
   <main id="screen" class="screen"></main>
   <script src="chat.js"></script>
   <script>EZChat.screen();</script>

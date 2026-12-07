@@ -120,6 +120,7 @@
         <label class="field"><span>Title</span><input name="screens.starting.title" placeholder="Starting Soon" autocomplete="off"></label>
         <label class="field"><span>Line under it</span><input name="screens.starting.subtitle" placeholder="Grab a drink, we're about to go live" autocomplete="off"></label>
         <label class="field"><span>Countdown (min)</span><input name="screens.starting.minutes" inputmode="numeric" placeholder="5" autocomplete="off"></label>
+        <label class="field"><span>Background</span><select name="screens.starting.background" data-default="arena"><option value="arena" selected>Arena · grid floor</option><option value="speed">Speed · light streaks</option><option value="aurora">Aurora · flowing light</option><option value="hex">Hex tech</option><option value="eq">Equalizer</option><option value="plain">Plain · just the glow</option></select></label>
       </div>
       <div class="copy-row"><input data-url="/screen?type=starting" readonly><button class="btn" data-copy>Copy</button></div>
       <div class="sub-label">Be Right Back</div>
@@ -127,15 +128,22 @@
         <label class="field"><span>Title</span><input name="screens.brb.title" placeholder="Be Right Back" autocomplete="off"></label>
         <label class="field"><span>Line under it</span><input name="screens.brb.subtitle" placeholder="Don't go anywhere" autocomplete="off"></label>
         <label class="field"><span>Countdown (min)</span><input name="screens.brb.minutes" inputmode="numeric" placeholder="5" autocomplete="off"></label>
+        <label class="field"><span>Background</span><select name="screens.brb.background" data-default="aurora"><option value="arena">Arena · grid floor</option><option value="speed">Speed · light streaks</option><option value="aurora" selected>Aurora · flowing light</option><option value="hex">Hex tech</option><option value="eq">Equalizer</option><option value="plain">Plain · just the glow</option></select></label>
       </div>
       <div class="copy-row"><input data-url="/screen?type=brb" readonly><button class="btn" data-copy>Copy</button></div>
       <div class="sub-label">Ending</div>
       <div class="goal-grid screen-grid">
         <label class="field"><span>Title</span><input name="screens.ending.title" placeholder="Thanks for Watching" autocomplete="off"></label>
         <label class="field"><span>Line under it</span><input name="screens.ending.subtitle" placeholder="See you next stream" autocomplete="off"></label>
-        
+        <label class="field"><span>Background</span><select name="screens.ending.background" data-default="speed"><option value="arena">Arena · grid floor</option><option value="speed" selected>Speed · light streaks</option><option value="aurora">Aurora · flowing light</option><option value="hex">Hex tech</option><option value="eq">Equalizer</option><option value="plain">Plain · just the glow</option></select></label>
       </div>
       <div class="copy-row"><input data-url="/screen?type=ending" readonly><button class="btn" data-copy>Copy</button></div>
+      <div class="sub-label">Just Chatting background</div>
+      <div class="goal-grid screen-grid">
+        <label class="field"><span>Background</span><select name="screens.bg.background" data-default="aurora"><option value="arena">Arena · grid floor</option><option value="speed">Speed · light streaks</option><option value="aurora" selected>Aurora · flowing light</option><option value="hex">Hex tech</option><option value="eq">Equalizer</option><option value="plain">Plain · just the glow</option></select></label>
+      </div>
+      <div class="copy-row"><input data-url="/screen?type=bg" readonly><button class="btn" data-copy>Copy</button></div>
+      <label class="check-line"><input type="checkbox" id="screen-reactions" checked> React to subs, donations and raids (a flash and a burst of sparks)</label>
       <label class="field extra-line"><span>Line at the top</span><input name="screens.top" placeholder="EZGGco.com" autocomplete="off"></label>
       <label class="check-line"><input type="checkbox" id="screen-socials" checked> Show my socials at the bottom (your channels from the chats above)</label>
       <label class="field extra-line"><span>Another social at the bottom (optional)</span><input name="screens.extra" placeholder="discord.gg/yourserver" autocomplete="off"></label>

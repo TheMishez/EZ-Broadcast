@@ -17,15 +17,30 @@ type ScreenConfig struct {
 	Title    string `json:"title"`
 	Subtitle string `json:"subtitle"`
 	Minutes  *int   `json:"minutes"` // countdown from when the scene is shown; 0 = none
+	// Background is the animated background style ("" = this screen's default).
+	Background string `json:"background,omitempty"`
+}
+
+// The animated backgrounds a screen can use (web/chat.js draws them).
+var screenBackgrounds = map[string]bool{"arena": true, "speed": true, "aurora": true, "hex": true, "eq": true, "plain": true}
+
+func screenBackground(name, def string) string {
+	if screenBackgrounds[name] {
+		return name
+	}
+	return def
 }
 
 type ScreensConfig struct {
 	Starting ScreenConfig `json:"starting"`
 	BRB      ScreenConfig `json:"brb"`
 	Ending   ScreenConfig `json:"ending"`
+	BG       ScreenConfig `json:"bg"`      // the Just Chatting background; only Background is used
 	Top      string       `json:"top"`     // the line at the top ("" = EZGGco.com)
 	Socials  *bool        `json:"socials"` // show your channels at the bottom (default on)
 	Extra    string       `json:"extra"`   // another social, e.g. a Discord invite
+	// Reactions bursts sparks on the screens for follows, subs, donations and raids (default on).
+	Reactions *bool `json:"reactions"`
 }
 
 type Social struct {
@@ -70,7 +85,8 @@ func socials(cfg Config) []Social {
 	return out
 }
 
-func screenDefaults(c ScreenConfig, title, sub string, minutes int) ScreenConfig {
+func screenDefaults(c ScreenConfig, title, sub string, minutes int, background string) ScreenConfig {
+	c.Background = screenBackground(c.Background, background)
 	if strings.TrimSpace(c.Title) == "" {
 		c.Title = title
 	}
@@ -94,12 +110,14 @@ func addScreenRoutes(mux *http.ServeMux, app *App) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"starting": screenDefaults(s.Starting, "Starting Soon", "Grab a drink, we're about to go live", 5),
-			"brb":      screenDefaults(s.BRB, "Be Right Back", "Don't go anywhere", 5),
-			"ending":   screenDefaults(s.Ending, "Thanks for Watching", "See you next stream", 0),
-			"top":      cmp.Or(strings.TrimSpace(s.Top), "EZGGco.com"),
-			"extra":    strings.TrimSpace(s.Extra),
-			"socials":  social,
+			"starting":  screenDefaults(s.Starting, "Starting Soon", "Grab a drink, we're about to go live", 5, "arena"),
+			"brb":       screenDefaults(s.BRB, "Be Right Back", "Don't go anywhere", 5, "aurora"),
+			"ending":    screenDefaults(s.Ending, "Thanks for Watching", "See you next stream", 0, "speed"),
+			"bg":        map[string]string{"background": screenBackground(s.BG.Background, "aurora")},
+			"reactions": s.Reactions == nil || *s.Reactions,
+			"top":       cmp.Or(strings.TrimSpace(s.Top), "EZGGco.com"),
+			"extra":     strings.TrimSpace(s.Extra),
+			"socials":   social,
 		})
 	})
 }

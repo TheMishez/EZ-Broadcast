@@ -349,7 +349,7 @@
     setInterval(checkVersion, 30 * 60 * 1000);
 
     // ---- settings ----
-    const inputs = settings.querySelectorAll("input[name]");
+    const inputs = settings.querySelectorAll("input[name], select[name]");
     const overlayUrl = document.getElementById("overlay-url");
     overlayUrl.value = `${location.origin}/overlay?fade=30`;
     const alertsUrl = document.getElementById("alerts-url");
@@ -392,10 +392,12 @@
       inputs.forEach((i) => {
         if (i.name.startsWith("alerts.")) return;
         const v = get(cfg, i.name);
+        if (i.tagName === "SELECT") { i.value = v || i.dataset.default; if (!i.value) i.value = i.dataset.default; return; }
         i.value = v == null || (v === 0 && !/\.minutes$/.test(i.name)) ? "" : v;
       });
       fillAlertForm(cfg.alerts);
       document.getElementById("screen-socials").checked = cfg.screens?.socials !== false;
+      document.getElementById("screen-reactions").checked = cfg.screens?.reactions !== false;
       const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
       fillSounds(cfg.alerts, st.soundFiles);
       showImage(st.backgroundFile);
@@ -685,6 +687,7 @@
       set(cfg, "alerts.box", boxOn.checked);
       set(cfg, "alerts.animate", animOn.checked);
       set(cfg, "screens.socials", document.getElementById("screen-socials").checked);
+      set(cfg, "screens.reactions", document.getElementById("screen-reactions").checked);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
@@ -1024,15 +1027,66 @@
   // Full-screen Starting Soon / BRB / Ending pages (and a plain EZ background)
   // for the ready-made scenes. The countdown starts when OBS shows the scene
   // (the browser source restarts when its scene goes live).
+  // Fills .screen-bg with one of the animated styles (screens.go lists them).
+  function drawBackground(bg, style) {
+    if (bg.dataset.style === style) return;
+    bg.dataset.style = style;
+    bg.textContent = "";
+    const r = (a, b) => a + Math.random() * (b - a);
+    const add = (cls) => { const d = el("div", cls); bg.append(d); return d; };
+    const dots = (parent, n, css) => { for (let i = 0; i < n; i++) { const b = document.createElement("b"); b.style.cssText = css(i); parent.append(b); } };
+    const dust = (n) => dots(add("bg-dust"), n, () => {
+      const s = r(.15, .45);
+      return `left:${r(0, 100)}vw;width:${s}vw;height:${s}vw;animation-duration:${r(9, 20)}s;animation-delay:-${r(0, 20)}s;--dx:${r(-6, 6)}vw`;
+    });
+    if (style !== "plain") add("bg-glow");
+    if (style === "arena") { add("bg-floor").append(el("div")); add("bg-horizon"); dust(28); }
+    if (style === "speed") {
+      add("bg-hatch"); add("bg-slab");
+      dots(add("bg-streaks"), 14, () => `top:${r(5, 95)}%;height:${r(.12, .35)}vw;opacity:${r(.2, .6)};animation-duration:${r(1.6, 4.5)}s;animation-delay:-${r(0, 5)}s`);
+    }
+    if (style === "aurora") { add("bg-ribbon"); add("bg-ribbon r2"); add("bg-ribbon r3"); dust(40); }
+    if (style === "hex") {
+      add("bg-hex");
+      dots(add("bg-cells"), 26, () => `left:${Math.round(r(0, 28)) * 3.4}vw;top:${Math.round(r(0, 14)) * 3.9}vw;animation-duration:${r(4, 8)}s;animation-delay:-${r(0, 6)}s`);
+      add("bg-scan");
+    }
+    if (style === "eq") {
+      dots(add("bg-eq"), 48, (i) => `--h:${(r(.3, 1) * (1 - Math.abs(i - 24) / 30)).toFixed(2)};animation-duration:${r(.35, .9)}s;animation-delay:-${r(0, 1)}s`);
+      dust(16);
+    }
+    add("bg-flash");
+    add("bg-vig");
+  }
+
+  // A flash and a burst of sparks; bigger for donations and raids.
+  function burst(bg, big) {
+    const flash = bg.querySelector(".bg-flash");
+    if (flash) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
+    const b = el("div", "bg-burst");
+    const n = big ? 70 : 40, reach = big ? 55 : 38;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement("b"), a = Math.random() * Math.PI * 2, dist = reach * (.35 + Math.random() * .65), s = .2 + Math.random() * .5;
+      d.style.cssText = `width:${s}vw;height:${s}vw;--x:${(Math.cos(a) * dist).toFixed(1)}vw;--y:${(Math.sin(a) * dist * .6).toFixed(1)}vw;--t:${(1.2 + Math.random() * 1.3).toFixed(2)}s`;
+      b.append(d);
+    }
+    bg.insertBefore(b, bg.querySelector(".bg-vig"));
+    setTimeout(() => b.remove(), 2800);
+  }
+
   function screen() {
     const q = new URLSearchParams(location.search);
     const type = ["starting", "brb", "ending", "bg"].includes(q.get("type")) ? q.get("type") : "starting";
     document.body.classList.add("screen-" + type);
     const stage = document.getElementById("screen");
+    const bg = document.querySelector(".screen-bg");
     const started = Date.now();
-    let timer = 0;
+    let timer = 0, reactions = true, live = false;
     function render(all) {
       stage.textContent = "";
+      // ?style= picks a background just for this source, over the setting.
+      drawBackground(bg, q.get("style") || all[type]?.background || "aurora");
+      reactions = all.reactions !== false;
       if (type === "bg") return;
       const sc = all[type] || {};
       const box = el("div", "screen-box");
@@ -1074,7 +1128,16 @@
         .then((st) => applyAlertStyle(document.documentElement, st)).catch(() => {});
     }
     load();
-    connect((ev) => { if (ev.type === "settings") load(); });
+    const big = (m) => /donation|bits|superchat|rant|gift|raid|host/.test(`${m.alert} ${m.kind}`);
+    const es = connect((ev) => {
+      if (ev.type === "settings") { load(); return; }
+      if (ev.type === "live") { live = true; return; }
+      if (!reactions) return;
+      if (ev.type === "test-alert" && ev.message) burst(bg, big(ev.message));
+      else if (ev.type === "message" && live && ev.message?.alert && ev.message.alert !== "none") burst(bg, big(ev.message));
+    });
+    // A reconnect replays history before its own "live" marker.
+    es.addEventListener("open", () => { live = false; });
   }
 
   // ------------------------------------------------------------------ frame
