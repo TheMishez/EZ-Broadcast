@@ -93,12 +93,32 @@
     return row;
   }
 
+  // Live events over a WebSocket (/live), reconnecting by itself. Not an
+  // EventSource: OBS's browser allows only 6 HTTP connections to EZ Chat, shared
+  // by the dock and every browser source, and each EventSource holds one open.
+  // Fires "open" on every (re)connect; the server then replays its snapshot.
   function connect(onEvent) {
-    const es = new EventSource("/events");
-    es.onmessage = (e) => {
-      try { onEvent(JSON.parse(e.data)); } catch (_) { /* ignore bad event */ }
-    };
-    return es;
+    const target = new EventTarget();
+    let wait = 1000;
+    function open() {
+      let ws;
+      try {
+        ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/live`);
+      } catch (_) {
+        setTimeout(open, wait);
+        return;
+      }
+      ws.onopen = () => { wait = 1000; target.dispatchEvent(new Event("open")); };
+      ws.onmessage = (e) => {
+        try { onEvent(JSON.parse(e.data)); } catch (_) { /* ignore bad event */ }
+      };
+      ws.onclose = () => {
+        setTimeout(open, wait);
+        wait = Math.min(wait * 2, 10000);
+      };
+    }
+    open();
+    return target;
   }
 
   // ------------------------------------------------------------------ dock
