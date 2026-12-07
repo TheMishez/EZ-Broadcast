@@ -103,7 +103,7 @@ type AlertStyle struct {
 }
 
 // The alert types that can each have their own sound.
-var alertEvents = []string{"sub", "gift", "donation", "raid"}
+var alertEvents = []string{"sub", "gift", "donation", "raid", "follow"}
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
@@ -169,10 +169,10 @@ func (a AlertStyle) withDefaults() AlertStyle {
 // Every platform EZ Chat knows, in the order the dock lists them.
 var platforms = []string{"twitch", "kick", "youtube", "rumble", "razo", "tiktok"}
 
-func (c *Config) connectors() []chat.Connector {
+func (c *Config) connectors(twitch *connectors.TwitchAuth) []chat.Connector {
 	var list []chat.Connector
 	if c.Twitch.Channel != "" {
-		list = append(list, &connectors.Twitch{Channel: c.Twitch.Channel})
+		list = append(list, &connectors.Twitch{Channel: c.Twitch.Channel, Auth: twitch})
 	}
 	if c.Kick.Channel != "" || c.Kick.ChatroomID != 0 {
 		list = append(list, &connectors.Kick{Channel: c.Kick.Channel, ChatroomID: c.Kick.ChatroomID, PusherKey: c.Kick.PusherKey})
@@ -202,6 +202,8 @@ type App struct {
 	progress map[string]float64 // goal type -> amount so far (saved in goals.json)
 
 	setup *setupState // the setup wizard; nil in tests that don't need it
+
+	twitch *connectors.TwitchAuth // Log in with Twitch (follows); nil in tests
 
 	eventMu sync.Mutex
 	events  []chat.Message // recent alerts (subs, gifts, donations, raids), oldest first
@@ -235,7 +237,7 @@ func (a *App) apply(cfg Config) {
 	ctx, cancel := context.WithCancel(context.Background())
 	a.cancel = cancel
 	active := map[string]bool{}
-	for _, c := range cfg.connectors() {
+	for _, c := range cfg.connectors(a.twitch) {
 		active[c.Platform()] = true
 		go chat.Supervise(ctx, a.hub, c)
 	}
@@ -244,6 +246,20 @@ func (a *App) apply(cfg Config) {
 			a.hub.SetStatus(chat.Status{Platform: p, State: "off"})
 		}
 	}
+}
+
+// restartChats reconnects every chat with the current settings (after
+// logging in or out of Twitch).
+func (a *App) restartChats() {
+	a.mu.Lock()
+	if a.cancel != nil {
+		a.cancel()
+		a.cancel = nil
+	}
+	cfg := a.cfg
+	a.mu.Unlock()
+	a.apply(cfg)
+	a.hub.Broadcast(chat.Event{Type: "settings"})
 }
 
 func (a *App) config() Config {
@@ -285,6 +301,8 @@ func main() {
 	}
 
 	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
+	app.twitch = connectors.NewTwitchAuth(filepath.Join(dir, "twitch-login.json"))
+	app.twitch.OnChange = app.restartChats
 	app.setup = &setupState{dir: dir, obsDir: filepath.Join(dir, "..", "config", "obs-studio"), done: make(chan struct{})}
 	// First launch with nothing set up yet: the setup wizard opens before OBS.
 	app.setup.first = *launchOBS && app.setup.needsFirstSetup()

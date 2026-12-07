@@ -48,11 +48,11 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Waveform | optional | Audio visualizer for just chatting and music scenes |
 | Input Overlay | optional | Shows your keyboard and mouse presses on stream (FPS games). Presets (the key/mouse images) are on its [releases page](https://github.com/univrsal/input-overlay/releases) |
 
-Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (subs, bits, Super Chats, rants, TikTok gifts, raids) with your own image or GIF per event, text layout, colors, sizes and sounds. Also:
+Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay, and one alert box for every platform (follows, subs, bits, Super Chats, rants, TikTok gifts, raids; log in with Twitch for Twitch follows) with your own image or GIF per event, text layout, colors, sizes and sounds. Also:
 - **Viewers and events:** people watching on every platform added up at the top of the dock, and an Events tab with every sub, gift, donation and raid (Replay shows an alert again).
 - **Show a message on stream:** click a chat message in the dock and the `/highlight` Browser source shows it in your alert style.
 - **Goal bars:** `/goal?type=subs` and `/goal?type=donations` count every platform at once (title, target and progress in settings).
-- **EZ screens:** `/screen?type=starting|brb|ending` full-screen pages with a countdown, EZGGco.com at the top and your socials at the bottom, `/screen?type=bg` an animated EZ background, and `/frame` a webcam border. Each screen has its own animated background (Arena, Speed, Aurora, Hex tech, Equalizer or Plain), and they burst with sparks when someone subs, donates or raids.
+- **EZ screens:** `/screen?type=starting|brb|ending` full-screen pages with a countdown, EZGGco.com at the top and your socials at the bottom, `/screen?type=bg` an animated EZ background, and `/frame` a webcam border. Each screen has its own animated background (Arena, Speed, Aurora, Hex tech, Equalizer or Plain), and they burst with sparks when someone follows, subs, donates or raids.
 - **Setup page** (`/setup`) and **update alerts** (below).
 
 See [Setting up EZ Chat](ez-chat/README.md#setting-up-ez-chat).
@@ -61,7 +61,7 @@ Plus the **EZ overlay pack** (ticked by default), in EZGGco black, grey and yell
 - **EZ Stinger:** a 1080p60 transparent wipe with the EZGG logo and a whoosh.
 - **EZ Shatter:** a black EZGG panel rises up, cracks from the middle and shatters like glass into the next scene, with a glass-break sound.
 - The installer adds both to the EZGG Live scene collection as *EZ Stinger* and *EZ Shatter* transitions, and makes EZ Stinger the current one (if you were still on the default Fade).
-- **Animated alerts:** one for subs, gifted subs, donations and raids. On a fresh install EZ Chat's alerts start with them; **Use the EZ overlay pack** in EZ Chat's settings brings them back any time.
+- **Animated alerts:** one for follows, subs, gifted subs, donations and raids. On a fresh install EZ Chat's alerts start with them; **Use the EZ overlay pack** in EZ Chat's settings brings them back any time.
 
 The files go in the `overlays` folder of the install. They're made by `branding/tools/overlays/make_overlays.js` (see [Overlay pack](#overlay-pack)).
 
@@ -140,6 +140,8 @@ To bump OBS or plugins, run the **Update plugin lock** workflow manually. It ope
 ## Roadmap
 
 - [x] **EZ Chat:** Twitch + Kick + YouTube + Rumble + Razo + TikTok in one dock + overlay
+- [x] EZ Chat: Log in with Twitch for follow alerts (TikTok and Rumble follows need no login)
+- [ ] EZ Chat: Kick and YouTube follows (need an EZGG relay server / Google app review)
 - [ ] EZ Chat: send messages / mod actions (currently read-only)
 - [x] EZ Chat: combined viewer count, Events tab, goal bars, show a chat message on stream
 - [x] Setup page on first launch (stream keys, multistreaming, encoder and quality)

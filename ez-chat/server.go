@@ -111,6 +111,7 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	addEventRoutes(mux, app)
 	addScreenRoutes(mux, app)
 	addSetupRoutes(mux, app)
+	addTwitchRoutes(mux, app)
 
 	// Show a chat message on stream (the dock's click-to-highlight), or hide it.
 	mux.HandleFunc("POST /api/highlight", func(w http.ResponseWriter, r *http.Request) {
@@ -136,7 +137,7 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	})
 
 	// The settings page's "Test" buttons: one fake alert of the given type
-	// (?event=sub|gift|donation|raid), not kept in chat history.
+	// (?event=sub|gift|donation|raid|follow), not kept in chat history.
 	mux.HandleFunc("/api/test-alert", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
 			http.Error(w, "method not allowed", 405)
@@ -155,6 +156,9 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 		case "raid":
 			m.Kind, m.Amount, m.Alert = "system", "42 viewers", "raid"
 			m.Parts = chat.TextParts("is raiding the channel! (test)")
+		case "follow":
+			m.Kind, m.Amount, m.Alert = "system", "", "follow"
+			m.Parts = chat.TextParts("just followed! (test)")
 		}
 		app.hub.Broadcast(chat.Event{Type: "test-alert", Message: &m})
 		w.WriteHeader(204)

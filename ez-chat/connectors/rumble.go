@@ -33,6 +33,7 @@ func (r *Rumble) Run(ctx context.Context, out chat.Sink) error {
 		every = 3 * time.Second
 	}
 	seen := newSeenSet(2000)
+	lastFollow, first := "", true
 	for {
 		body, err := httpGet(ctx, url, map[string]string{"Accept": "application/json"})
 		if err != nil {
@@ -56,6 +57,15 @@ func (r *Rumble) Run(ctx context.Context, out chat.Sink) error {
 				out.Emit(m)
 			}
 		}
+		// The API names only the latest follower: a new one is a follow. The
+		// first poll just notes who it is, so old follows don't pop up.
+		if f, ok := rumbleLatestFollower(body, who); ok {
+			if !first && f.ID != lastFollow {
+				out.Emit(f)
+			}
+			lastFollow = f.ID
+		}
+		first = false
 		if !sleepCtx(ctx, every) {
 			return nil
 		}
@@ -81,6 +91,28 @@ type rumbleAPI struct {
 			RecentRants    []rumbleChatItem `json:"recent_rants"`
 		} `json:"chat"`
 	} `json:"livestreams"`
+}
+
+// rumbleLatestFollower reads followers.latest_follower, if the API sends it.
+func rumbleLatestFollower(body []byte, channel string) (chat.Message, bool) {
+	var v struct {
+		Followers struct {
+			Latest *struct {
+				Username   string `json:"username"`
+				FollowedOn string `json:"followed_on"`
+			} `json:"latest_follower"`
+		} `json:"followers"`
+	}
+	if json.Unmarshal(body, &v) != nil || v.Followers.Latest == nil || v.Followers.Latest.Username == "" {
+		return chat.Message{}, false
+	}
+	l := v.Followers.Latest
+	m := chat.Message{ID: "follow:" + l.Username + ":" + l.FollowedOn, Kind: "system", Alert: "follow",
+		Channel: channel, User: l.Username, Parts: chat.TextParts("followed"), Time: time.Now()}
+	if t, err := time.Parse(time.RFC3339, l.FollowedOn); err == nil {
+		m.Time = t
+	}
+	return m, true
 }
 
 func rumbleParse(body []byte) (msgs []chat.Message, live bool, who string, err error) {

@@ -53,7 +53,7 @@ func ttGift(nick, name string, typ, count uint64, end bool) []byte {
 func ttFetch(msgs map[string][][]byte, ext string, ack bool, push string) []byte {
 	w := &pbWriter{}
 	id := uint64(100)
-	for _, method := range []string{"WebcastChatMessage", "WebcastGiftMessage", "WebcastControlMessage", "WebcastLikeMessage"} {
+	for _, method := range []string{"WebcastChatMessage", "WebcastGiftMessage", "WebcastSocialMessage", "WebcastControlMessage", "WebcastLikeMessage"} {
 		for _, p := range msgs[method] {
 			id++
 			w.bytes(1, (&pbWriter{}).str(1, method).bytes(2, p).uint(3, id).b)
@@ -72,6 +72,10 @@ func TestTikTokMessages(t *testing.T) {
 	fr, err := tiktokParseFetch(ttFetch(map[string][][]byte{
 		"WebcastChatMessage": {ttChat(7, "Ana", "hi chat", true, false), ttChat(8, "", "", false, false)},
 		"WebcastGiftMessage": {ttGift("Bo", "Rose", 1, 3, false), ttGift("Bo", "Rose", 1, 5, true), ttGift("Cy", "Galaxy", 2, 1, false)},
+		"WebcastSocialMessage": {
+			(&pbWriter{}).bytes(2, ttUser("Dee", "dee_h")).uint(4, 1).b, // follow
+			(&pbWriter{}).bytes(2, ttUser("Eve", "eve_h")).uint(4, 3).b, // share: skipped
+		},
 		"WebcastLikeMessage": {{0x08, 0x01}},
 	}, "ext", true, "wss://push"))
 	if err != nil {
@@ -87,7 +91,7 @@ func TestTikTokMessages(t *testing.T) {
 			lines = append(lines, m.Kind+"|"+m.User+"|"+m.Parts[0].Text+"|"+strings.Join(m.Badges, ","))
 		}
 	}
-	want := []string{"chat|Ana|hi chat|mod", "sub|Bo|sent Rose ×5|", "sub|Cy|sent Galaxy|"}
+	want := []string{"chat|Ana|hi chat|mod", "sub|Bo|sent Rose ×5|", "sub|Cy|sent Galaxy|", "system|Dee|followed|"}
 	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("got\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
 	}
