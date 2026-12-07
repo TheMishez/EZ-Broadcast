@@ -89,8 +89,8 @@ type AlertStyle struct {
 	MediaSize *int   `json:"mediaSize"` // tallest the image gets, in px
 	Box       *bool  `json:"box"`       // show the card (background, border, glow); default true
 	Animate   *bool  `json:"animate"`   // subtle glow, shine and pop while it's up; default true
-	// Sound per alert type (see alertEvents): "chime", "custom" (an uploaded
-	// file in sounds/) or "none". Missing = chime.
+	// Sound per alert type (see alertEvents): "chime", one of builtinSounds,
+	// "custom" (an uploaded file in sounds/) or "none". Missing = chime.
 	Sounds map[string]string `json:"sounds,omitempty"`
 	// Only in /api/alert-style replies: which types have an uploaded file, and
 	// its modification time (so the alert box reloads it after a change).
@@ -102,6 +102,10 @@ type AlertStyle struct {
 	// Only in replies: whether the EZ overlay pack is installed.
 	Pack bool `json:"pack,omitempty"`
 }
+
+// EZ Chat's own alert sounds (web/sfx/<name>.ogg, made by
+// branding/tools/sounds/make_sounds.py), besides the chime.
+var builtinSounds = map[string]bool{"levelup": true, "coin": true, "fanfare": true, "whoosh": true, "pop": true, "sparkle": true}
 
 // The alert types that can each have their own sound.
 var alertEvents = []string{"sub", "gift", "donation", "raid", "follow"}
@@ -157,8 +161,8 @@ func (a AlertStyle) withDefaults() AlertStyle {
 	}
 	out.Sounds = map[string]string{}
 	for _, ev := range alertEvents {
-		switch mode := a.Sounds[ev]; mode {
-		case "custom", "none":
+		switch mode := a.Sounds[ev]; {
+		case mode == "custom", mode == "none", builtinSounds[mode]:
 			out.Sounds[ev] = mode
 		default:
 			out.Sounds[ev] = "chime"

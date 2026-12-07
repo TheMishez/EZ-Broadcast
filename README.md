@@ -48,7 +48,7 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 | Waveform | optional | Audio visualizer for just chatting and music scenes |
 | Input Overlay | optional | Shows your keyboard and mouse presses on stream (FPS games). Presets (the key/mouse images) are on its [releases page](https://github.com/univrsal/input-overlay/releases) |
 
-Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay (messages fade after the time you pick, or stay and scroll like a normal chat), and one alert box for every platform (follows, subs, bits, Super Chats, rants, TikTok gifts, raids; log in with Twitch for Twitch follows) with your own image or GIF per event, text layout, colors, sizes and sounds. Also:
+Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay (messages fade after the time you pick, or stay and scroll like a normal chat), and one alert box for every platform (follows, subs, bits, Super Chats, rants, TikTok gifts, raids; log in with Twitch for Twitch follows) with your own image or GIF per event, text layout, colors, sizes and sounds (the EZ chime, six built-in sounds, or your own). Also:
 - **Viewers and events:** people watching on every platform added up at the top of the dock, and an Events tab with every sub, gift, donation and raid (Replay shows an alert again).
 - **Show a message on stream:** click a chat message in the dock and the `/highlight` Browser source shows it in your alert style.
 - **Goal bars:** `/goal?type=subs` and `/goal?type=donations` count every platform at once (title, target and progress in settings).

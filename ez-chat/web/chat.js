@@ -799,6 +799,9 @@
   }
 
 
+  // EZ Chat's own sounds (web/sfx), besides the chime.
+  const BUILTIN_SOUNDS = ["levelup", "coin", "fanfare", "whoosh", "pop", "sparkle"];
+
   // ------------------------------------------------------------------ alert style
   const ALERT_DEFAULTS = { accent: "#fbc50d", background: "#0e0e0e", opacity: 92, name: "", amount: "#fbc50d", text: "#f4f4f4",
     size: 26, logo: 100, width: 0, imageFit: "cover", backgroundFile: 0,
@@ -947,6 +950,12 @@
       if (!sound) return;
       const mode = (style.sounds && style.sounds[type]) || "chime";
       if (mode === "none") return;
+      if (BUILTIN_SOUNDS.includes(mode)) {
+        const a = new Audio(`/sfx/${mode}.ogg`);
+        a.volume = volume;
+        a.play().catch(chime);
+        return;
+      }
       const file = style.soundFiles && style.soundFiles[type];
       if (mode === "custom" && file) {
         const a = new Audio(`/sounds/${type}?v=${file}`);
