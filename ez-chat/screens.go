@@ -78,6 +78,7 @@ func socials(cfg Config) []Social {
 			add("youtube", "@"+yt)
 		}
 	}
+	add("rumble", trimURL(cfg.Rumble.Channel, "rumble.com/", "c/", "user/"))
 	if tt := trimURL(cfg.TikTok.Channel, "tiktok.com/", "@"); tt != "" {
 		add("tiktok", "@"+tt)
 	}
