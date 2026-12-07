@@ -66,6 +66,8 @@ Source: "..\overlays\stinger\*"; DestDir: "{app}\overlays\stinger"; Components: 
 Source: "..\overlays\alerts\*"; DestDir: "{app}\overlays\alerts"; Components: overlays; Flags: ignoreversion
 ; ...and EZ Chat's alerts start with them, unless the user already has alert images
 Source: "..\overlays\alerts\*"; DestDir: "{app}\ez-chat\images"; Components: overlays and ezchat; Check: NoAlertImagesYet; Flags: ignoreversion uninsneveruninstall
+; Upgrades from before follow alerts: add the follow animation when the pack's sub one is in use
+Source: "..\overlays\alerts\alert-follow.webm"; DestDir: "{app}\ez-chat\images"; Components: overlays and ezchat; Check: AddFollowAlert; Flags: ignoreversion uninsneveruninstall
 
 [Icons]
 ; With EZ Chat: shortcut starts ez-chat.exe, which starts OBS and quits when OBS closes.
@@ -157,6 +159,21 @@ end;
 function NoAlertImagesYet: Boolean;
 begin
   Result := FreshAlertImages;
+end;
+
+// An earlier install uses the EZ alert animations but has no follow alert image yet.
+function AddFollowAlert: Boolean;
+var
+  Dir: String;
+  R: TFindRec;
+begin
+  Dir := ExpandConstant('{app}\ez-chat\images\');
+  Result := (not FreshAlertImages) and FileExists(Dir + 'alert-sub.webm');
+  if Result and FindFirst(Dir + 'alert-follow.*', R) then
+  begin
+    Result := False;
+    FindClose(R);
+  end;
 end;
 
 // A path as a JSON string body: forward slashes, and \uXXXX for anything outside

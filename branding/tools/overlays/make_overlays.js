@@ -102,7 +102,9 @@ function encode(dir, fps, file, extra = []) {
     // The shatter: a whoosh as the panel rises, a knock as it cracks, then glass.
     ["shatter.html", "ez-shatter", [sweep(0, 0.45, 2600, 0.45), thump(0.42, 60, 0.45), thump(0.66, 90, 0.35), glass(0.8), thump(0.8, 50, 0.5)]],
   ];
-  for (const [page, name, sound] of stingers) {
+  // ONLY=follow node make_overlays.js  rebuilds just that alert (skips the stingers).
+  const only = process.env.ONLY;
+  for (const [page, name, sound] of only ? [] : stingers) {
     const d = path.join(tmp, name);
     fs.mkdirSync(d);
     const n = await frames(browser, page, { width: 1920, height: 1080 }, 60, d);
@@ -112,7 +114,7 @@ function encode(dir, fps, file, extra = []) {
     console.log(`${name}:`, n, "frames");
   }
 
-  for (const ev of ["sub", "gift", "donation", "raid"]) {
+  for (const ev of only ? [only] : ["sub", "gift", "donation", "raid", "follow"]) {
     const d = path.join(tmp, ev);
     fs.mkdirSync(d);
     const count = await frames(browser, `alert.html?event=${ev}`, { width: 480, height: 410 }, 30, d);

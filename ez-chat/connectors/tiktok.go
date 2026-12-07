@@ -16,6 +16,7 @@ package connectors
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/rand"
@@ -500,6 +501,20 @@ func tiktokMessage(raw tiktokRaw, channel string) (m chat.Message, ok, end bool)
 			text += fmt.Sprintf(" ×%d", count)
 		}
 		m.Parts = chat.TextParts(text)
+		return m, m.User != "", false
+	case "WebcastSocialMessage":
+		// action 1 = followed the host (3 = shared the live). The ID is the
+		// follower's, so the alert box shows each follow once.
+		if f.uint(4) != 1 {
+			return m, false, false
+		}
+		u := f.msg(2)
+		m.Kind, m.Alert = "system", "follow"
+		m.User = user(u)
+		if h := cmp.Or(u.str(38), m.User); h != "" {
+			m.ID = "follow:" + h
+		}
+		m.Parts = chat.TextParts("followed")
 		return m, m.User != "", false
 	case "WebcastControlMessage":
 		action := f.uint(2)

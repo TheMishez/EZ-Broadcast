@@ -469,3 +469,10 @@ body.setup-page { background: var(--bg); overflow-y: auto; }
 .setup-check .pill.custom { background: var(--btn); border: 1px solid var(--btn-line); color: var(--muted); border-radius: 4px; }
 .check-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin: 10px 0 0; cursor: pointer; }
 .check-line input { width: auto; accent-color: var(--accent); }
+
+/* Log in with Twitch, under the Twitch channel field */
+.twitch-login { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -4px 0 12px 34px; }
+.twitch-login:empty { display: none; }
+.twitch-code { font: 800 18px Consolas, "Cascadia Mono", monospace; letter-spacing: .18em; color: var(--accent); }
+.twitch-ok { color: var(--text); font-size: 12px; font-weight: 600; }
+.hint.error { color: #ff6b6b; }

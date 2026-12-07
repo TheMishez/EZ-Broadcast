@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- EZ alert badge, one per alert type (?event=sub|gift|donation|raid), drawn one
+<!-- EZ alert badge, one per alert type (?event=sub|gift|donation|raid|follow), drawn one
      frame at a time by make_overlays.js (window.render(t)); it loops every 2 s. -->
 <html><head><meta charset="utf-8"><style>
 @font-face { font-family: EZ; src: local("Inter Black Italic"), local("Inter-BlackItalic"), url(file:///usr/share/fonts/opentype/inter/Inter-BlackItalic.otf); }
@@ -42,6 +42,10 @@ const ICONS = {
   donation: ["DONATION", `<circle r="64" fill="${Y}" stroke="${K}" stroke-width="6"/>
     <circle r="48" fill="none" stroke="#c99a00" stroke-width="6"/>
     <text y="27" text-anchor="middle" font-size="78" font-family="EZ" fill="${K}">$</text>`],
+  // heart
+  follow: ["NEW FOLLOW", `<path d="M0,62 C-10,52 -70,16 -70,-22 C-70,-50 -48,-66 -28,-66 C-12,-66 -4,-58 0,-48 C4,-58 12,-66 28,-66 C48,-66 70,-50 70,-22 C70,16 10,52 0,62 Z"
+    fill="${Y}" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-44,-34 C-44,-46 -34,-52 -26,-50" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="9" stroke-linecap="round"/>`],
   // rocket
   raid: ["RAID", `<g transform="rotate(35) scale(1.15)">
     <path d="M0,-74 C30,-46 32,0 22,40 L-22,40 C-32,0 -30,-46 0,-74 Z" fill="${G}" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>

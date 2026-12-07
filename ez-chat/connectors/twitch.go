@@ -1,6 +1,7 @@
 package connectors
 
-// Twitch: anonymous read-only IRC over TLS. No login or API key needed.
+// Twitch: anonymous read-only IRC over TLS. No login or API key needed for
+// chat; logging in with Twitch (twitch_auth.go) adds follows.
 
 import (
 	"bufio"
@@ -18,6 +19,8 @@ import (
 
 type Twitch struct {
 	Channel string // login name, e.g. "albright55"
+	// Auth, when logged in, adds follows (which anonymous chat can't see).
+	Auth *TwitchAuth
 }
 
 func (t *Twitch) Platform() string { return "twitch" }
@@ -33,6 +36,9 @@ func (t *Twitch) Run(ctx context.Context, out chat.Sink) error {
 	vctx, stopViewers := context.WithCancel(ctx)
 	defer stopViewers()
 	pollViewers(vctx, out, twitchViewers(ch))
+	if t.Auth.LoggedIn() != "" {
+		go twitchFollows(vctx, t.Auth, ch, out)
+	}
 
 	d := &net.Dialer{Timeout: 15 * time.Second}
 	conn, err := tls.DialWithDialer(d, "tcp", "irc.chat.twitch.tv:6697", &tls.Config{ServerName: "irc.chat.twitch.tv"})

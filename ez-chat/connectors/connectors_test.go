@@ -256,3 +256,15 @@ func TestRaidAlerts(t *testing.T) {
 		t.Fatal("empty host event should be ignored")
 	}
 }
+
+func TestRumbleLatestFollower(t *testing.T) {
+	m, ok := rumbleLatestFollower([]byte(`{"followers":{"num_followers":10,"latest_follower":{"username":"newfan","followed_on":"2026-12-07T15:00:00+00:00"}}}`), "ezggco")
+	if !ok || m.User != "newfan" || m.Alert != "follow" || m.ID != "follow:newfan:2026-12-07T15:00:00+00:00" {
+		t.Fatalf("got %+v %v", m, ok)
+	}
+	for _, body := range []string{`{}`, `{"followers":{"num_followers":3}}`, `{"followers":{"latest_follower":{"username":""}}}`, `nope`} {
+		if _, ok := rumbleLatestFollower([]byte(body), "x"); ok {
+			t.Fatalf("no follower expected for %s", body)
+		}
+	}
+}

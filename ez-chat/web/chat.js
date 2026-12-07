@@ -243,7 +243,7 @@
       }
       viewerSplit.hidden = !keys.length;
     }
-    const EVENT_WORDS = { sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid" };
+    const EVENT_WORDS = { sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid", follow: "Follow" };
     function ago(t) {
       const s = Math.max(0, (Date.now() - new Date(t)) / 1000);
       if (s < 60) return "now";
@@ -256,7 +256,7 @@
       if (events.hidden) return;
       eventList.textContent = "";
       if (!eventItems.length) {
-        eventList.append(el("div", "empty small", "Subs, gifts, donations and raids from every platform show up here."));
+        eventList.append(el("div", "empty small", "Follows, subs, gifts, donations and raids from every platform show up here."));
         return;
       }
       eventItems.forEach((m, i) => {
@@ -404,9 +404,50 @@
       showMedia(st.mediaFiles);
       document.getElementById("alert-pack-row").hidden = !st.pack;
       loadGoals();
+      loadTwitch();
       markSaved();
       showView("settings");
     }
+    // ---- Log in with Twitch (adds follows; chat works without it) ----
+    const twitchBox = document.getElementById("twitch-login");
+    let twitchPoll = 0, twitchChecks = 0;
+    function renderTwitch(st) {
+      twitchBox.textContent = "";
+      const btn = (label, cls, onclick) => { const b = el("button", `btn small ${cls}`, label); b.type = "button"; b.onclick = onclick; return b; };
+      if (st.pending) {
+        const code = el("span", "twitch-code", st.pending.userCode);
+        twitchBox.append(el("span", "hint small", "Approve this code on twitch.tv/activate (it just opened in your browser):"), code,
+          btn("Cancel", "ghost", async () => { await fetch("/api/twitch/cancel", { method: "POST" }); loadTwitch(); }));
+      } else if (st.loggedIn) {
+        const follows = st.follows === "on" ? "Follow alerts are on." : st.follows || "Connecting follows…";
+        twitchBox.append(el("span", "twitch-ok", `✓ Logged in as ${st.login}`), el("span", "hint small", follows),
+          btn("Log out", "ghost", async () => { await fetch("/api/twitch/logout", { method: "POST" }); loadTwitch(); }));
+      } else {
+        twitchBox.append(btn("Log in with Twitch", "", async (e) => {
+          e.target.disabled = true;
+          const r = await fetch("/api/twitch/login", { method: "POST" }).catch(() => null);
+          if (!r || !r.ok) { e.target.disabled = false; twitchBox.append(el("span", "hint small error", "Couldn't reach Twitch. Try again.")); return; }
+          renderTwitch(await r.json());
+          watchTwitch();
+        }), el("span", "hint small", "Optional: adds follow alerts. Chat works without it."));
+        if (st.error) twitchBox.append(el("span", "hint small error", st.error));
+      }
+    }
+    async function loadTwitch() {
+      const st = await fetch("/api/twitch", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+      renderTwitch(st);
+      return st;
+    }
+    // While a code waits for approval, and for a bit after (follows connect), keep checking.
+    function watchTwitch() {
+      clearInterval(twitchPoll);
+      twitchChecks = 0;
+      twitchPoll = setInterval(async () => {
+        const st = await loadTwitch();
+        if (!st.pending && ++twitchChecks > 5) clearInterval(twitchPoll);
+      }, 2000);
+    }
+
     // Changes only reach OBS on Save, though the preview updates as you go,
     // so say so whenever something changed.
     const unsavedNotes = document.querySelectorAll("[data-unsaved]");

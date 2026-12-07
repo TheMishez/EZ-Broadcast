@@ -28,8 +28,8 @@ type Message struct {
 	Parts    []Part   `json:"parts"`
 	Amount   string   `json:"amount,omitempty"` // donations / super chats / rants
 	// Alert says which alert (and sound) this event gets: "sub", "gift",
-	// "donation" or "raid"; "none" for a line that shouldn't pop up. Connectors
-	// set "gift", "raid" and "none"; the rest follows from Kind when published.
+	// "donation", "raid" or "follow"; "none" for a line that shouldn't pop up. Connectors
+	// set "gift", "raid", "follow" and "none"; the rest follows from Kind when published.
 	Alert string `json:"alert,omitempty"`
 	// Count is how many subs a gift event is worth ("gifted 10 subs" = 10), for goals.
 	Count int       `json:"count,omitempty"`
