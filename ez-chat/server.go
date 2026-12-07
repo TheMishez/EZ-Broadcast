@@ -51,6 +51,7 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 	})
 	mux.Handle("/", files)
 
+	mux.HandleFunc("/live", liveHandler(app.hub))
 	mux.HandleFunc("/events", func(w http.ResponseWriter, r *http.Request) {
 		fl, ok := w.(http.Flusher)
 		if !ok {

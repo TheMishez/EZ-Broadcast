@@ -450,6 +450,14 @@ func addSetupRoutes(mux *http.ServeMux, app *App) {
 		s.finish()
 	})
 	// Skip (first launch): open OBS without changing anything.
+	// Script errors from the dock and overlays (see reportError in chat.js).
+	mux.HandleFunc("POST /api/client-error", func(w http.ResponseWriter, r *http.Request) {
+		var e struct{ Page, Error, Agent string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&e) == nil {
+			log.Printf("page error (%s): %s [%s]", e.Page, e.Error, e.Agent)
+		}
+		w.WriteHeader(204)
+	})
 	mux.HandleFunc("POST /api/setup/skip", func(w http.ResponseWriter, r *http.Request) {
 		if s != nil {
 			s.markDone()
