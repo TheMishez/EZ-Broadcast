@@ -427,8 +427,12 @@ body.ez-screen { background: #0a0a0a; overflow: hidden; position: relative; font
 
 /* ---------- webcam frame ---------- */
 body.ez-frame { background: transparent; overflow: hidden; }
-.frame { position: absolute; inset: 0; border: 6px solid var(--alert-accent, var(--accent)); border-radius: 14px;
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .5), 0 0 18px var(--alert-glow2, rgba(251, 197, 13, .35)); }
+/* Square outside, so the webcam's corners (it's a plain rectangle under this)
+   never stick out; rounded inside, where the camera shows through. */
+.frame { position: absolute; inset: 0; overflow: hidden; }
+.frame::before { content: ""; position: absolute; inset: 6px; border-radius: 12px;
+  box-shadow: 0 0 0 40px var(--alert-accent, var(--accent)), inset 0 0 0 2px rgba(0, 0, 0, .5),
+    inset 0 0 18px var(--alert-glow2, rgba(251, 197, 13, .35)); }
 .screen-grid { grid-template-columns: 1fr 1.4fr auto; }
 .screen-grid .field input[name$=minutes] { width: 7em; }
 .screen-grid .field:has(select) { grid-column: 1 / -1; }

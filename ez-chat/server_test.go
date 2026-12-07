@@ -193,9 +193,9 @@ func TestAlertSoundsUploadServeAndTest(t *testing.T) {
 	if rec := do("GET", "/sounds/gift", nil); rec.Header().Get("Content-Type") != "audio/mpeg" {
 		t.Fatalf("after replace: %q", rec.Header().Get("Content-Type"))
 	}
-	do("POST", "/api/config", []byte(`{"alerts":{"sounds":{"gift":"custom","sub":"none","donation":"bogus"}}}`))
+	do("POST", "/api/config", []byte(`{"alerts":{"sounds":{"gift":"custom","sub":"none","donation":"bogus","follow":"pop"}}}`))
 	body := do("GET", "/api/alert-style", nil).Body.String()
-	for _, want := range []string{`"gift":"custom"`, `"sub":"none"`, `"donation":"chime"`, `"raid":"chime"`, `"soundFiles":{"gift":`} {
+	for _, want := range []string{`"gift":"custom"`, `"sub":"none"`, `"donation":"chime"`, `"raid":"chime"`, `"follow":"pop"`, `"soundFiles":{"gift":`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("alert-style missing %s: %s", want, body)
 		}
