@@ -175,10 +175,28 @@
         if (!s || s.state === "off") continue;
         const chip = el("span", `status ${s.state} ${key}`);
         chip.append(el("span", "dot"), el("span", "name", PLATFORMS[key].name), el("span", "short", PLATFORMS[key].letter));
-        chip.title = `${PLATFORMS[key].name}: ${s.state}${s.detail ? " — " + s.detail : ""}`;
+        chip.title = `${PLATFORMS[key].name}: ${s.state}${s.detail ? " — " + s.detail : ""} (click for details)`;
+        chip.onclick = () => { noteKey = noteKey === key ? null : key; renderNote(); };
         statusBar.append(chip);
       }
       fitStatuses();
+      renderNote();
+    }
+
+    // The note under the bar says why a chat isn't connected; click a chip to open it.
+    const note = document.getElementById("status-note");
+    let noteKey = null;
+    const STATE_WORDS = { live: "Connected", connecting: "Connecting…", waiting: "Waiting", error: "Not connected" };
+    function renderNote() {
+      const s = noteKey && statuses[noteKey];
+      if (!s || s.state === "off") { noteKey = null; note.hidden = true; return; }
+      note.textContent = "";
+      const close = el("button", null, "×");
+      close.title = "Close";
+      close.onclick = () => { noteKey = null; renderNote(); };
+      note.append(el("b", null, `${PLATFORMS[noteKey].name}: ${STATE_WORDS[s.state] || s.state}`),
+        el("span", null, s.detail || (s.state === "live" ? "Chat is coming in." : "")), close);
+      note.hidden = false;
     }
 
     // Shrink the chips until they fit: full names → letters → dots. Never clip.
