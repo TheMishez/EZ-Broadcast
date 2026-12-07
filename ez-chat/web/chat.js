@@ -2,6 +2,16 @@
 (function () {
   "use strict";
 
+  // Script errors go to ez-chat.log too, so problems inside OBS's browser can be found.
+  function reportError(msg) {
+    try {
+      fetch("/api/client-error", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page: location.pathname, error: String(msg).slice(0, 2000), agent: navigator.userAgent }) }).catch(() => {});
+    } catch (_) { /* nothing else to do */ }
+  }
+  window.addEventListener("error", (e) => reportError(`${e.message} at ${e.filename}:${e.lineno}:${e.colno}`));
+  window.addEventListener("unhandledrejection", (e) => reportError("promise: " + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
+
   const PLATFORMS = {
     twitch: { letter: "T", name: "Twitch" },
     kick: { letter: "K", name: "Kick" },
