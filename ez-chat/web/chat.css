@@ -94,7 +94,7 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .dock .msg:hover { background: rgba(255, 255, 255, .04); }
 .dock .msg.highlighted { background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
 .msg .pill { margin-right: 6px; vertical-align: 1px; }
-.msg .badge, .hint .badge { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+.msg .badge, .hint .badge, .check-line .badge { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
   padding: 1px 5px; margin-right: 4px; border-radius: 4px; vertical-align: 1px;
   background: var(--tile); color: var(--muted); border: 1px solid var(--line); }
 .badge.broadcaster { background: var(--accent-tint); color: var(--accent); border-color: var(--accent-line); }
@@ -215,6 +215,21 @@ body.overlay { background: transparent; overflow: hidden; }
 .overlay .msg .badge { font-size: .5em; }
 .overlay .msg .badge.ev-tag { font-size: .62em; }
 .overlay .msg.gone { opacity: 0; }
+/* Overlay look (⚙ → Overlay): message background, icons, badges. */
+.overlay.style-faint .msg:not(.event-line):not(.donation):not(.sub) { background: rgba(10, 10, 10, .35); border-color: transparent; }
+.overlay.style-none .msg:not(.event-line):not(.donation):not(.sub) { background: none; border-color: transparent;
+  text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 1px #000; padding-top: 2px; padding-bottom: 2px; margin-top: 2px; }
+.overlay.no-icons .msg .pill { display: none; }
+.overlay.no-badges .msg .badge:not(.ev-tag) { display: none; }
+/* Dock highlights: first-time chatters and mentions of you. */
+.badge.first-chat { background: #1d3a2a; color: #6ee7a0; border-color: rgba(110, 231, 160, .45); }
+.badge.new-chatter { color: #8ac7ff; border-color: rgba(138, 199, 255, .4); }
+.dock .msg.first-chat { background: rgba(110, 231, 160, .07); box-shadow: inset 3px 0 0 #3ecf7e; padding-left: 8px; }
+.dock .msg.mention { background: rgba(255, 200, 60, .1); box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+.look-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 14px; }
+.bot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); column-gap: 10px; margin: 2px 0 0 24px; }
+.bot-grid .check-line { margin-top: 6px; }
+.filter-opts.off { opacity: .45; pointer-events: none; }
 @keyframes in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- alerts (transparent browser source, one pop-up at a time) ---------- */
@@ -532,3 +547,4 @@ body.setup-page { background: var(--bg); overflow-y: auto; }
 .twitch-code { font: 800 18px Consolas, "Cascadia Mono", monospace; letter-spacing: .18em; color: var(--accent); }
 .twitch-ok { color: var(--text); font-size: 12px; font-weight: 600; }
 .hint.error { color: #ff6b6b; }
+.check-line + .hint { margin-top: 16px; }

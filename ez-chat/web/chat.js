@@ -70,8 +70,50 @@
     root.setProperty("--ev", c);
     root.setProperty("--ev-text", lum > 0.18 ? "#111" : "#fff");
   }
+  // How chat looks (GET /api/overlay): event color, overlay look, which bots
+  // and !commands to hide, and what the dock highlights.
+  let chatCfg = {};
+  let mentionRe = null;
   const loadEventColor = () => fetch("/api/overlay", { cache: "no-store" }).then((r) => r.json())
-    .then((o) => { applyEventColor(o.eventColor); return o; }).catch(() => ({}));
+    .then((o) => {
+      chatCfg = o || {};
+      applyEventColor(o.eventColor);
+      const h = chatCfg.highlights || {};
+      const words = [...(h.mentions ? h.names || [] : []), ...(h.words || [])]
+        .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      mentionRe = words.length ? new RegExp(`(^|[^\\p{L}\\p{N}_])@?(${words.join("|")})(?![\\p{L}\\p{N}_])`, "iu") : null;
+      return o;
+    }).catch(() => ({}));
+  const msgText = (m) => (m.parts || []).map((p) => p.text || "").join("");
+  // Hidden by ⚙ → Bots & commands? Events (follows, subs…) always show. In the
+  // dock only when set to hide them there too.
+  function hiddenMsg(m, inDock) {
+    const f = chatCfg.filter;
+    if (!f || !f.on || m.kind !== "chat" || (m.alert && m.alert !== "none")) return false;
+    if (inDock && f.where !== "both") return false;
+    if ((f.bots || []).includes((m.user || "").toLowerCase())) return true;
+    return !!f.commands && /^\s*!\S/.test(msgText(m));
+  }
+  // Dock highlights: first-time chatters and messages that mention you.
+  function markChatter(row, m) {
+    row.classList.remove("first-chat", "mention");
+    row.querySelectorAll(".badge.first-chat, .badge.new-chatter").forEach((b) => b.remove());
+    if (m.kind !== "chat") return;
+    const h = chatCfg.highlights || {};
+    const pill = row.querySelector(".pill");
+    if (m.first === "ever" && h.first) {
+      row.classList.add("first-chat");
+      const b = el("span", "badge first-chat", "first chat");
+      b.title = "Their first message in your Twitch chat ever";
+      pill.after(b);
+    } else if (m.first && h.firstStream) {
+      const b = el("span", "badge new-chatter", "new");
+      b.title = "Their first message since EZ Chat started";
+      pill.after(b);
+    }
+    const own = (m.badges || []).includes("broadcaster");
+    if (mentionRe && !own && mentionRe.test(msgText(m))) row.classList.add("mention");
+  }
 
   // Lite edition (no on-stream alerts): mark the page so .lite rules hide the
   // alert settings and Replay buttons.
@@ -348,10 +390,18 @@
     setInterval(() => { if (!events.hidden) renderEvents(); }, 30000); // refresh "5m ago"
     for (const t of tabs.querySelectorAll(".tab")) t.onclick = () => showView(t.dataset.tab);
 
-    loadEventColor();
+    // Re-check the messages already in the dock when the settings change.
+    const refreshFeed = () => {
+      for (const row of feed.querySelectorAll(".msg")) {
+        if (!row.msg) continue;
+        row.hidden = hiddenMsg(row.msg, true);
+        markChatter(row, row.msg);
+      }
+    };
+    loadEventColor().then(refreshFeed);
     checkEdition();
     connect((ev) => {
-      if (ev.type === "settings") { loadEventColor(); return; }
+      if (ev.type === "settings") { loadEventColor().then(refreshFeed); return; }
       if (ev.type === "viewers") { viewers = ev.viewers || {}; renderViewers(); return; }
       if (ev.type === "highlight") { highlighted = ev.message || null; markHighlighted(); return; }
       if (ev.type === "events") { loadEvents(); return; }
@@ -377,6 +427,8 @@
       const stick = atBottom();
       const row = renderMessage(m);
       row.msg = m;
+      row.hidden = hiddenMsg(m, true);
+      markChatter(row, m);
       row.title = "Click to show this message on stream";
       if (highlighted && sameMsg(highlighted, m)) row.classList.add("highlighted");
       feed.append(row);
@@ -458,6 +510,16 @@
       document.getElementById("screen-reactions").checked = cfg.screens?.reactions !== false;
       document.getElementById("overlay-keep").checked = !!cfg.overlay?.keep;
       document.querySelector('[name="overlay.fade"]').disabled = !!cfg.overlay?.keep;
+      document.getElementById("overlay-icons").checked = !cfg.overlay?.noIcons;
+      document.getElementById("overlay-badges").checked = !cfg.overlay?.noBadges;
+      const bots = cfg.filter?.bots; // null = all of them
+      document.querySelectorAll("[data-bot]").forEach((b) => (b.checked = !bots || bots.includes(b.dataset.bot)));
+      filterOn.checked = !cfg.filter?.off;
+      filterOpts.classList.toggle("off", !filterOn.checked);
+      document.getElementById("filter-commands").checked = !!cfg.filter?.commands;
+      document.getElementById("hl-first").checked = !cfg.highlights?.noFirst;
+      document.getElementById("hl-first-stream").checked = !!cfg.highlights?.firstStream;
+      document.getElementById("hl-mentions").checked = !cfg.highlights?.noMentions;
       const st = await fetch("/api/alert-style", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
       fillSounds(cfg.alerts, st.soundFiles);
       showImage(st.backgroundFile);
@@ -517,6 +579,9 @@
       if (t && t.type !== "file" && !t.readOnly && !t.matches("[data-current]")) unsavedNotes.forEach((n) => (n.hidden = false));
     };
     function markSaved() { unsavedNotes.forEach((n) => (n.hidden = true)); }
+    const filterOn = document.getElementById("filter-on");
+    const filterOpts = document.querySelector(".filter-opts");
+    filterOn.addEventListener("change", () => filterOpts.classList.toggle("off", !filterOn.checked));
     document.getElementById("overlay-keep").addEventListener("change", (e) => {
       document.querySelector('[name="overlay.fade"]').disabled = e.target.checked;
     });
@@ -527,7 +592,7 @@
       evColor.value = evColor.dataset.default; applyEventColor(""); markUnsaved();
     };
     settings.addEventListener("change", markUnsaved);
-    function closeSettings() { showView("feed"); loadEventColor(); } // drop an unsaved color preview
+    function closeSettings() { showView("feed"); loadEventColor().then(refreshFeed); } // drop an unsaved color preview
     settingsBtn.onclick = () => (view === "settings" ? closeSettings() : openSettings());
     helpBtn.onclick = () => showView(view === "help" ? "feed" : "help");
     const runSetup = document.getElementById("run-setup");
@@ -787,6 +852,7 @@
         if (/^alerts\.(opacity|size|logo|width|mediaSize)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
         else if (i.name === "overlay.eventColor") set(cfg, i.name, v.toLowerCase() === i.dataset.default ? "" : v);
         else if (i.name === "overlay.fade") set(cfg, i.name, v === "" ? null : Math.max(1, parseInt(v, 10) || 30));
+        else if (i.name === "overlay.size") set(cfg, i.name, Math.min(96, Math.max(0, parseInt(v, 10) || 0)));
         else if (/^screens\.\w+\.minutes$/.test(i.name)) set(cfg, i.name, v === "" ? null : Math.max(0, parseInt(v, 10) || 0));
         else if (/^goals\.\w+\.target$/.test(i.name)) set(cfg, i.name, Math.max(0, parseFloat(v.replace(",", ".")) || 0));
         else if (i.name === "alerts.name") set(cfg, i.name, nameOwn.checked ? "" : v);
@@ -800,6 +866,14 @@
       set(cfg, "screens.socials", document.getElementById("screen-socials").checked);
       set(cfg, "screens.reactions", document.getElementById("screen-reactions").checked);
       set(cfg, "overlay.keep", document.getElementById("overlay-keep").checked);
+      set(cfg, "overlay.noIcons", !document.getElementById("overlay-icons").checked);
+      set(cfg, "overlay.noBadges", !document.getElementById("overlay-badges").checked);
+      set(cfg, "filter.off", !filterOn.checked);
+      set(cfg, "filter.bots", [...document.querySelectorAll("[data-bot]:checked")].map((b) => b.dataset.bot));
+      set(cfg, "filter.commands", document.getElementById("filter-commands").checked);
+      set(cfg, "highlights.noFirst", !document.getElementById("hl-first").checked);
+      set(cfg, "highlights.firstStream", document.getElementById("hl-first-stream").checked);
+      set(cfg, "highlights.noMentions", !document.getElementById("hl-mentions").checked);
       const res = await fetch("/api/config", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
       }).catch(() => null);
@@ -822,13 +896,25 @@
     // setting wins over the URL's ?fade= once it's been saved.
     const urlFade = parseFloat(q.get("fade") ?? "30");
     let fade = urlFade;
-    const loadFade = () => fetch("/api/overlay", { cache: "no-store" }).then((r) => r.json())
-      .then((o) => { fade = o.fade == null ? urlFade : o.fade; applyEventColor(o.eventColor); }).catch(() => {});
+    const urlSize = parseInt(q.get("size") || "", 10);
+    const feed = document.getElementById("feed");
+    // Text size, background, icons and badges (⚙ → Overlay; the dock's text
+    // size wins over ?size=), and hide bots and !commands already on screen.
+    const loadFade = () => loadEventColor().then((o) => {
+      if (!o || o.fade === undefined) return;
+      fade = o.fade == null ? urlFade : o.fade;
+      const look = o.look || {};
+      const size = look.size || urlSize;
+      if (size > 0) document.documentElement.style.setProperty("--size", size + "px");
+      else document.documentElement.style.removeProperty("--size");
+      const b = document.body.classList;
+      for (const st of ["faint", "none"]) b.toggle(`style-${st}`, look.style === st);
+      b.toggle("no-icons", look.icons === false);
+      b.toggle("no-badges", look.badges === false);
+      for (const row of feed.children) if (row.msg && hiddenMsg(row.msg, false)) row.remove();
+    });
     loadFade();
     const only = (q.get("platforms") || "").split(",").map((s) => s.trim()).filter(Boolean);
-    const size = parseInt(q.get("size") || "", 10);
-    if (size > 0) document.documentElement.style.setProperty("--size", size + "px");
-    const feed = document.getElementById("feed");
     const seen = new Set();
     const startedAt = Date.now();
 
@@ -855,7 +941,9 @@
       const key = `${m.platform}:${m.id}`;
       if (m.id && seen.has(key)) return;
       if (m.id) seen.add(key);
+      if (hiddenMsg(m, false)) return;
       const row = renderMessage(m);
+      row.msg = m;
       row._born = Date.now();
       feed.append(row);
       while (feed.childElementCount > 40) feed.firstElementChild.remove();

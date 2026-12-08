@@ -187,6 +187,9 @@ func twitchMessage(ev ircEvent, channel string) (chat.Message, bool) {
 	if ts, err := strconv.ParseInt(ev.tags["tmi-sent-ts"], 10, 64); err == nil {
 		m.Time = time.UnixMilli(ts)
 	}
+	if ev.tags["first-msg"] == "1" {
+		m.First = "ever" // their first message in this channel
+	}
 	for _, b := range strings.Split(ev.tags["badges"], ",") {
 		if name, _, ok := strings.Cut(b, "/"); ok {
 			m.Badges = append(m.Badges, twitchBadge(name))

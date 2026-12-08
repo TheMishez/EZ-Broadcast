@@ -97,11 +97,47 @@
         <input type="color" id="ev-color" name="overlay.eventColor" data-default="#fbc50d">
         <button class="btn small ghost" type="button" id="ev-color-reset">Reset</button>
       </div>
+      <div class="look-grid">
+        <label class="field"><span>Text size (px)</span><input name="overlay.size" inputmode="numeric" placeholder="20" autocomplete="off"></label>
+        <label class="field"><span>Message background</span><select name="overlay.style" data-default="box"><option value="box" selected>Dark box</option><option value="faint">Faint box</option><option value="none">None · text only</option></select></label>
+      </div>
+      <label class="check-line"><input type="checkbox" id="overlay-icons" checked> Show platform icons</label>
+      <label class="check-line"><input type="checkbox" id="overlay-badges" checked> Show badges (sub, mod, VIP…)</label>
       <p class="hint">Show one message on stream: add a Browser source with this URL (e.g. 900 × 300), then <b>click a message</b> in the chat. Click it again to hide it.</p>
       <div class="copy-row">
         <input id="highlight-url" readonly>
         <button class="btn" id="copy-highlight">Copy</button>
       </div>
+    </div>
+
+    <div class="card" data-lite>
+      <h2 class="label">Bots &amp; commands</h2>
+      <p class="hint">Keep bot messages and !commands out of your chat. Follows, subs and other events always show.</p>
+      <label class="check-line"><input type="checkbox" id="filter-on" checked> Hide bot messages</label>
+      <div class="filter-opts">
+        <div class="bot-grid">
+          <label class="check-line"><input type="checkbox" data-bot="Nightbot" checked> Nightbot</label>
+          <label class="check-line"><input type="checkbox" data-bot="StreamElements" checked> StreamElements</label>
+          <label class="check-line"><input type="checkbox" data-bot="Streamlabs" checked> Streamlabs</label>
+          <label class="check-line"><input type="checkbox" data-bot="Moobot" checked> Moobot</label>
+          <label class="check-line"><input type="checkbox" data-bot="Fossabot" checked> Fossabot</label>
+          <label class="check-line"><input type="checkbox" data-bot="Wizebot" checked> Wizebot</label>
+          <label class="check-line"><input type="checkbox" data-bot="BotRix" checked> BotRix</label>
+          <label class="check-line"><input type="checkbox" data-bot="Sery_Bot" checked> Sery_Bot</label>
+        </div>
+        <label class="field extra-line"><span>Other bots to hide (names, separated by commas)</span><input name="filter.otherBots" placeholder="e.g. MyBot, SoundAlerts" autocomplete="off"></label>
+        <label class="check-line"><input type="checkbox" id="filter-commands"> Also hide !commands (messages starting with !)</label>
+        <label class="field extra-line"><span>Hide them</span><select name="filter.where" data-default="stream"><option value="stream" selected>On stream only (you still see them here)</option><option value="both">On stream and here in the dock</option></select></label>
+      </div>
+    </div>
+
+    <div class="card" data-lite>
+      <h2 class="label">Highlights</h2>
+      <p class="hint">Make some messages stand out here in the dock, so you don't miss them. Not shown on stream.</p>
+      <label class="check-line"><input type="checkbox" id="hl-first" checked> <span>Mark first-time chatters (<span class="badge first-chat">first chat</span>, Twitch only)</span></label>
+      <label class="check-line"><input type="checkbox" id="hl-first-stream"> <span>Mark everyone's first message since EZ Chat started (<span class="badge new-chatter">new</span>, all platforms)</span></label>
+      <label class="check-line"><input type="checkbox" id="hl-mentions" checked> <span>Highlight messages that mention you (your channel names)</span></label>
+      <label class="field extra-line"><span>Also highlight these words (separated by commas)</span><input name="highlights.words" placeholder="e.g. giveaway, question" autocomplete="off"></label>
     </div>
 
     <div class="card" id="goals">
