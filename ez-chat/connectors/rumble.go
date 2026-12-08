@@ -33,7 +33,7 @@ func (r *Rumble) Run(ctx context.Context, out chat.Sink) error {
 		every = 3 * time.Second
 	}
 	seen := newSeenSet(2000)
-	lastFollow, first := "", true
+	last, first := map[string]string{}, true
 	for {
 		body, err := httpGet(ctx, url, map[string]string{"Accept": "application/json"})
 		if err != nil {
@@ -57,13 +57,16 @@ func (r *Rumble) Run(ctx context.Context, out chat.Sink) error {
 				out.Emit(m)
 			}
 		}
-		// The API names only the latest follower: a new one is a follow. The
-		// first poll just notes who it is, so old follows don't pop up.
-		if f, ok := rumbleLatestFollower(body, who); ok {
-			if !first && f.ID != lastFollow {
-				out.Emit(f)
+		// The API names only the latest follower, subscriber and gift: a new one
+		// is an event. The first poll just notes who they are, so old ones don't
+		// pop up when EZ Chat starts.
+		for kind, read := range rumbleLatest {
+			if m, ok := read(body, who); ok {
+				if !first && m.ID != last[kind] {
+					out.Emit(m)
+				}
+				last[kind] = m.ID
 			}
-			lastFollow = f.ID
 		}
 		first = false
 		if !sleepCtx(ctx, every) {
@@ -125,6 +128,71 @@ type rumbleAPI struct {
 			RecentRants    []rumbleChatItem `json:"recent_rants"`
 		} `json:"chat"`
 	} `json:"livestreams"`
+}
+
+// rumbleLatest reads the newest follower, subscriber and gifted subs.
+var rumbleLatest = map[string]func([]byte, string) (chat.Message, bool){
+	"follow": rumbleLatestFollower,
+	"sub":    rumbleLatestSub,
+	"gift":   rumbleLatestGift,
+}
+
+// rumbleLatestSub reads subscribers.latest_subscriber: a new sub (or resub).
+func rumbleLatestSub(body []byte, channel string) (chat.Message, bool) {
+	var v struct {
+		Subscribers struct {
+			Latest *struct {
+				Username     string `json:"username"`
+				User         string `json:"user"` // older name for username
+				SubscribedOn string `json:"subscribed_on"`
+			} `json:"latest_subscriber"`
+		} `json:"subscribers"`
+	}
+	if json.Unmarshal(body, &v) != nil || v.Subscribers.Latest == nil {
+		return chat.Message{}, false
+	}
+	l := v.Subscribers.Latest
+	name := l.Username
+	if name == "" {
+		name = l.User
+	}
+	if name == "" {
+		return chat.Message{}, false
+	}
+	m := chat.Message{ID: "sub:" + name + ":" + l.SubscribedOn, Kind: "sub", Channel: channel, User: name,
+		Parts: chat.TextParts("subscribed!"), Time: time.Now()}
+	if t, err := time.Parse(time.RFC3339, l.SubscribedOn); err == nil {
+		m.Time = t
+	}
+	return m, true
+}
+
+// rumbleLatestGift reads gifted_subs.latest_gifted_sub. It has no time, so the
+// ID is who bought how many, for which stream (remaining_gifts goes down as
+// they're handed out, so it's left out).
+func rumbleLatestGift(body []byte, channel string) (chat.Message, bool) {
+	var v struct {
+		Gifted struct {
+			Latest *struct {
+				PurchasedBy string          `json:"purchased_by"`
+				TotalGifts  int             `json:"total_gifts"`
+				GiftType    json.RawMessage `json:"gift_type"`
+				VideoID     json.RawMessage `json:"video_id"`
+			} `json:"latest_gifted_sub"`
+		} `json:"gifted_subs"`
+	}
+	if json.Unmarshal(body, &v) != nil || v.Gifted.Latest == nil || v.Gifted.Latest.PurchasedBy == "" {
+		return chat.Message{}, false
+	}
+	l := v.Gifted.Latest
+	n := max(l.TotalGifts, 1)
+	text := "gifted a sub!"
+	if n > 1 {
+		text = fmt.Sprintf("gifted %d subs!", n)
+	}
+	return chat.Message{ID: fmt.Sprintf("gift:%s:%d:%s:%s", l.PurchasedBy, n, l.GiftType, l.VideoID),
+		Kind: "sub", Alert: "gift", Count: n, Channel: channel, User: l.PurchasedBy,
+		Parts: chat.TextParts(text), Time: time.Now()}, true
 }
 
 // rumbleLatestFollower reads followers.latest_follower, if the API sends it.
