@@ -99,7 +99,10 @@
 
     for (const b of m.badges || []) {
       const label = { broadcaster: "host", verified: "✓" }[b] || b;
-      row.append(el("span", `badge ${b.replace(/\s+/g, "-")}`, label));
+      const badge = el("span", `badge ${b.replace(/\s+/g, "-")}`, label);
+      if (b === "stream 2") badge.title = "From your second YouTube stream (e.g. the vertical one, if you started it second)";
+      else if (/^stream \d+$/.test(b)) badge.title = "From another of your YouTube streams";
+      row.append(badge);
     }
     if (m.amount) row.append(el("span", "amount", m.amount));
 

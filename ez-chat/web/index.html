@@ -46,7 +46,7 @@
       <label class="row"><span class="pill youtube">Y</span>
         <span class="field"><span>YouTube channel</span>
           <input name="youtube.channel" placeholder="@yourhandle" autocomplete="off"></span></label>
-      <p class="hint small">Streaming a normal and a vertical (Shorts) stream at once? Both chats show up by themselves; the second one's messages say <b>stream 2</b>.</p>
+      <p class="hint small">Streaming a normal and a vertical (Shorts) stream at once? Both chats show up by themselves. Messages from your second stream have a <span class="badge stream-2">stream 2</span> tag. That's usually the one you started second, so if you start the vertical stream after the normal one, <b>stream 2</b> is your vertical chat.</p>
       <label class="row"><span class="pill youtube">Y</span>
         <span class="field"><span>Other YouTube streams (optional)</span>
           <input name="youtube.extra" placeholder="a stream's link, or another @channel" autocomplete="off"></span></label>
@@ -434,6 +434,7 @@
         <li data-live><b>This panel is blank or says it can't connect:</b> open EZGG Live from its shortcut (Start menu or desktop), not <code>obs64.exe</code>. The shortcut starts EZ Chat too.</li>
         <li data-plugin><b>This panel is blank or says it can't connect:</b> restart OBS (EZ Chat starts with it). If it still won't connect, another copy of EZ Chat (e.g. EZGG Live) may already be using its port: close it and restart OBS.</li>
         <li><b>YouTube says "waiting":</b> normal. It connects automatically once your stream is live.</li>
+        <li><b>What's the "stream 2" tag?</b> When you stream to YouTube twice at once (e.g. a normal and a vertical stream), messages from your second stream are tagged <b>stream 2</b>. Your first stream's messages have no tag. Start the normal stream first and stream 2 is your vertical chat. If the second chat doesn't show, paste that stream's link in <b>⚙ → Other YouTube streams</b>.</li>
         <li><b>Kick won't connect:</b> open <b>⚙ → Advanced</b> and enter your Kick chatroom ID.</li>
         <li><b>Rumble messages are a few seconds behind:</b> normal. Rumble's API is checked every 3 seconds.</li>
         <li><b>The EZ Chat panel isn't in OBS:</b> in OBS go to <b>Docks → Custom Browser Docks</b>, name it <code>EZ Chat</code>, set the URL to <code>http://127.0.0.1:17770/</code>, then click Apply.</li>
