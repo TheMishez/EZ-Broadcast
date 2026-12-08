@@ -5,6 +5,7 @@ package chat
 import (
 	"context"
 	"log"
+	"strings"
 	"sync"
 	"time"
 )
@@ -32,7 +33,11 @@ type Message struct {
 	// set "gift", "raid", "follow" and "none"; the rest follows from Kind when published.
 	Alert string `json:"alert,omitempty"`
 	// Count is how many subs a gift event is worth ("gifted 10 subs" = 10), for goals.
-	Count int       `json:"count,omitempty"`
+	Count int `json:"count,omitempty"`
+	// First marks someone's first chat message: "ever" (the platform says it's
+	// their first message in the channel; Twitch) or "stream" (their first since
+	// EZ Chat started). Set when published.
+	First string    `json:"first,omitempty"`
 	Time  time.Time `json:"time"`
 }
 
@@ -109,10 +114,11 @@ type Hub struct {
 	statuses  map[string]Status
 	viewers   map[string]int
 	subs      map[chan Event]struct{}
+	chatters  map[string]bool // platform + user: who has chatted since EZ Chat started
 }
 
 func NewHub() *Hub {
-	return &Hub{statuses: map[string]Status{}, viewers: map[string]int{}, subs: map[chan Event]struct{}{}}
+	return &Hub{statuses: map[string]Status{}, viewers: map[string]int{}, subs: map[chan Event]struct{}{}, chatters: map[string]bool{}}
 }
 
 func (h *Hub) Publish(m Message) {
@@ -121,6 +127,18 @@ func (h *Hub) Publish(m Message) {
 	}
 	m.Alert = AlertType(m)
 	h.mu.Lock()
+	if m.Kind == "chat" && m.User != "" {
+		key := m.Platform + "\x00" + strings.ToLower(m.User)
+		if !h.chatters[key] {
+			if len(h.chatters) > 100000 {
+				h.chatters = map[string]bool{}
+			}
+			h.chatters[key] = true
+			if m.First == "" {
+				m.First = "stream"
+			}
+		}
+	}
 	h.history = append(h.history, m)
 	if len(h.history) > historySize {
 		h.history = h.history[len(h.history)-historySize:]
