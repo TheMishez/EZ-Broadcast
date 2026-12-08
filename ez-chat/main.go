@@ -303,6 +303,12 @@ func main() {
 	// One server per machine: if the port is taken, another EZ Chat is already
 	// running and serving the dock, so only launch OBS.
 	ln, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(cfg.Port))
+	// In the OBS plugin, OBS may be restarting itself: give the old EZ Chat a
+	// few seconds to close before deciding another one is running.
+	for i := 0; err != nil && pluginBuild() && i < 16; i++ {
+		time.Sleep(500 * time.Millisecond)
+		ln, err = net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(cfg.Port))
+	}
 	if err != nil {
 		log.Printf("listen: %v — assuming EZ Chat is already running", err)
 		if *launchOBS {
