@@ -98,6 +98,7 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
   padding: 1px 5px; margin-right: 4px; border-radius: 4px; vertical-align: 1px;
   background: var(--tile); color: var(--muted); border: 1px solid var(--line); }
 .badge.broadcaster { background: var(--accent-tint); color: var(--accent); border-color: var(--accent-line); }
+.badge[class*="stream-"] { color: #ff8a8a; border-color: rgba(255, 78, 69, .45); } /* YouTube: which stream (stream 2 = the second live stream) */
 .badge.mod { color: #7ee08a; border-color: rgba(126, 224, 138, .35); }
 .badge.vip { color: #f08ae0; border-color: rgba(240, 138, 224, .35); }
 .badge.sub { color: #b9a0ff; border-color: rgba(185, 160, 255, .35); }

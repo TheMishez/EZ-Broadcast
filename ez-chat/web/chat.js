@@ -99,7 +99,7 @@
 
     for (const b of m.badges || []) {
       const label = { broadcaster: "host", verified: "✓" }[b] || b;
-      row.append(el("span", `badge ${b}`, label));
+      row.append(el("span", `badge ${b.replace(/\s+/g, "-")}`, label));
     }
     if (m.amount) row.append(el("span", "amount", m.amount));
 

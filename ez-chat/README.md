@@ -11,7 +11,7 @@ Twitch, Kick, YouTube, Rumble, Razo and TikTok chat in one place, for EZGG Live.
 4. **Add your channels:** click **⚙** in the panel and fill in the platforms you stream to (leave the rest blank):
    - **Twitch:** your channel name. Optional: **Log in with Twitch** under it adds follow alerts. EZ Chat shows a code, your browser opens twitch.tv/activate, and you approve it there (no password goes through EZ Chat). Log in as the channel's owner or one of its mods. The login is kept in `ez-chat\twitch-login.json` and **Log out** removes it.
    - **Kick:** your channel name (from your Kick URL)
-   - **YouTube:** your `@handle`
+   - **YouTube:** your `@handle`. Streaming a normal and a vertical (Shorts) stream at the same time? Both chats come in by themselves; messages from the second stream are tagged **stream 2**, and the viewer count adds both. If a stream's chat is ever missing, paste its link in **Other YouTube streams**.
    - **Rumble:** your private API link from [rumble.com/account/livestream-api](https://rumble.com/account/livestream-api). Create a key there and copy the whole URL.
    - **Razo:** your channel name (from your Razo URL, `razo.tv/watch/yourname`)
    - **TikTok:** your `@username`, plus a free API key from [eulerstream.com](https://www.eulerstream.com) (sign up, then copy the key from your dashboard). TikTok has no official chat API; Euler Stream opens TikTok's chat connection for EZ Chat, so your username goes through their service.
@@ -66,7 +66,7 @@ Settings are stored in `ez-chat.json` next to the exe. The Rumble API URL contai
 |---|---|---|
 | Twitch | Anonymous read-only IRC; follows over EventSub once you **Log in with Twitch** | Channel name (login optional) |
 | Kick | Kick's public Pusher WebSocket | Channel name (or chatroom ID under Advanced if lookup fails) |
-| YouTube | The live-chat feed YouTube's own popout chat uses. No API key or quota. Waits until you're live. | `@handle`, channel ID, or video URL |
+| YouTube | The live-chat feed YouTube's own popout chat uses. No API key or quota. Waits until you're live, then follows every stream live on the channel at once (e.g. normal + vertical), found from the channel's Live tab. | `@handle`, channel ID, or video/Shorts URL; more streams in **Other YouTube streams** |
 | Rumble | Official Live Stream API (polled every 3s) | Your API URL from rumble.com/account/livestream-api |
 
 Follows: TikTok's live connection includes them, Rumble's API names your latest follower, and Twitch needs the login. Kick and YouTube don't share follows without a login, and Kick's official API only sends them to a web server, so they aren't supported yet.
