@@ -23,10 +23,10 @@ type OverlayConfig struct {
 	NoBadges   bool   `json:"noBadges,omitempty"` // hide sub/mod/VIP badges
 }
 
-// ChatFilter hides bots and !commands. On by default for the usual bots,
-// on stream only.
+// ChatFilter hides bots and !commands. Off until turned on; then it hides
+// the usual bots, on stream only.
 type ChatFilter struct {
-	Off       bool     `json:"off,omitempty"`       // show everything
+	On        bool     `json:"on,omitempty"`        // hide bots (off = show everything)
 	Bots      []string `json:"bots"`                // bots to hide (nil = all of knownBots)
 	OtherBots string   `json:"otherBots,omitempty"` // more names to hide, separated by commas
 	Commands  bool     `json:"commands,omitempty"`  // hide messages starting with !
@@ -90,7 +90,7 @@ func chatLook(cfg Config) map[string]any {
 		"fade":       overlayFade(o),
 		"eventColor": eventColor(o),
 		"look":       map[string]any{"size": size, "style": style, "icons": !o.NoIcons, "badges": !o.NoBadges},
-		"filter":     map[string]any{"on": !f.Off, "bots": hide, "commands": f.Commands, "where": where},
+		"filter":     map[string]any{"on": f.On, "bots": hide, "commands": f.Commands, "where": where},
 		"highlights": map[string]any{"first": !h.NoFirst, "firstStream": h.FirstStream, "mentions": !h.NoMentions,
 			"names": names, "words": splitNames(h.Words)},
 		"knownBots": knownBots,

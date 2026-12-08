@@ -45,7 +45,7 @@ func TestChatLook(t *testing.T) {
 	cfg.Highlights.Words = "Giveaway, @question  x"
 	l := chatLook(cfg)
 	f := l["filter"].(map[string]any)
-	if f["on"] != true || f["where"] != "stream" || f["commands"] != false || len(f["bots"].([]string)) != len(knownBots) || f["bots"].([]string)[0] != "nightbot" {
+	if f["on"] != false || f["where"] != "stream" || f["commands"] != false || len(f["bots"].([]string)) != len(knownBots) || f["bots"].([]string)[0] != "nightbot" {
 		t.Fatalf("default filter: %v", f)
 	}
 	h := l["highlights"].(map[string]any)
@@ -63,11 +63,11 @@ func TestChatLook(t *testing.T) {
 		t.Fatalf("default look: %v", look)
 	}
 
-	cfg.Filter = ChatFilter{Bots: []string{}, OtherBots: "MyBot,, other_bot", Commands: true, Where: "both"}
+	cfg.Filter = ChatFilter{On: true, Bots: []string{}, OtherBots: "MyBot,, other_bot", Commands: true, Where: "both"}
 	cfg.Overlay = OverlayConfig{Size: 300, Style: "<b>", NoIcons: true}
 	l = chatLook(cfg)
 	f = l["filter"].(map[string]any)
-	if b := f["bots"].([]string); len(b) != 2 || b[0] != "mybot" || b[1] != "other_bot" || f["where"] != "both" || f["commands"] != true {
+	if b := f["bots"].([]string); len(b) != 2 || f["on"] != true || b[0] != "mybot" || b[1] != "other_bot" || f["where"] != "both" || f["commands"] != true {
 		t.Fatalf("custom filter: %v", f)
 	}
 	look = l["look"].(map[string]any)

@@ -514,7 +514,7 @@
       document.getElementById("overlay-badges").checked = !cfg.overlay?.noBadges;
       const bots = cfg.filter?.bots; // null = all of them
       document.querySelectorAll("[data-bot]").forEach((b) => (b.checked = !bots || bots.includes(b.dataset.bot)));
-      filterOn.checked = !cfg.filter?.off;
+      filterOn.checked = !!cfg.filter?.on;
       filterOpts.classList.toggle("off", !filterOn.checked);
       document.getElementById("filter-commands").checked = !!cfg.filter?.commands;
       document.getElementById("hl-first").checked = !cfg.highlights?.noFirst;
@@ -868,7 +868,7 @@
       set(cfg, "overlay.keep", document.getElementById("overlay-keep").checked);
       set(cfg, "overlay.noIcons", !document.getElementById("overlay-icons").checked);
       set(cfg, "overlay.noBadges", !document.getElementById("overlay-badges").checked);
-      set(cfg, "filter.off", !filterOn.checked);
+      set(cfg, "filter.on", filterOn.checked);
       set(cfg, "filter.bots", [...document.querySelectorAll("[data-bot]:checked")].map((b) => b.dataset.bot));
       set(cfg, "filter.commands", document.getElementById("filter-commands").checked);
       set(cfg, "highlights.noFirst", !document.getElementById("hl-first").checked);
