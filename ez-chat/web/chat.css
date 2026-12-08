@@ -108,9 +108,12 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 .msg .amount { font-weight: 800; color: var(--accent); margin-right: 5px; }
 .msg.system { color: var(--muted); font-style: italic; }
 /* Event lines in chat: follows, subs, gifts, donations and raids, with a yellow tag. */
-.msg.event-line { background: var(--accent-tint); border: 1px solid var(--accent-line); color: var(--text); font-style: normal;
+/* --ev is the event box color (⚙ → Overlay → Event box color); --ev-text is
+   black or white, whichever reads better on it. */
+:root { --ev: var(--accent); --ev-text: #111; }
+.msg.event-line { background: color-mix(in srgb, var(--ev) 16%, #0e0e0e); border: 1px solid color-mix(in srgb, var(--ev) 55%, transparent); color: var(--text); font-style: normal;
   padding: 5px 8px; margin: 4px 0; border-radius: var(--radius-sm); }
-.msg .badge.ev-tag { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 800; }
+.msg .badge.ev-tag { background: var(--ev); color: var(--ev-text); border-color: var(--ev); font-weight: 800; }
 
 .pill { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px;
   border-radius: 4px; font: 800 10px/1 var(--font); color: #fff; flex: none; }
@@ -198,7 +201,9 @@ body.overlay { background: transparent; overflow: hidden; }
   background: rgba(10, 10, 10, .72); border: 1px solid rgba(255, 255, 255, .06);
   border-radius: var(--radius); padding: 5px 10px; margin-top: 6px;
   animation: in .25s ease-out; transition: opacity .6s; }
-.overlay .msg.donation, .overlay .msg.sub, .overlay .msg.event-line { background: rgba(44, 37, 12, .85); border-color: var(--accent-line); }
+.overlay .msg.donation, .overlay .msg.sub { background: rgba(44, 37, 12, .85); border-color: var(--accent-line); }
+.overlay .msg.event-line { background: color-mix(in srgb, color-mix(in srgb, var(--ev) 22%, #0e0e0e) 85%, transparent);
+  border-color: color-mix(in srgb, var(--ev) 60%, transparent); }
 .overlay .msg .pill { width: 1.9em; height: 1.9em; font-size: .65em; } /* ≈1.25em of the message text */
 .overlay .msg .badge { font-size: .5em; }
 .overlay .msg .badge.ev-tag { font-size: .62em; }
@@ -278,7 +283,9 @@ body.alerts { background: transparent; overflow: hidden; }
 .alert-style { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 12px; }
 .alert-style label { display: flex; align-items: center; justify-content: space-between; gap: 8px;
   font-size: 12.5px; color: var(--muted); }
-.alert-style input[type=color] { width: 44px; height: 28px; padding: 2px; flex: none; cursor: pointer; }
+.ev-color-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 14px; font-size: 12.5px; color: var(--muted); }
+.ev-color-row label { flex: 1 1 200px; }
+.ev-color-row input[type=color], .alert-style input[type=color] { width: 44px; height: 28px; padding: 2px; flex: none; cursor: pointer; }
 .alert-style input[type=range] { padding: 0; width: 100%; accent-color: var(--accent); }
 .alert-style .wide { grid-column: 1 / -1; }
 .alert-style label.range { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }

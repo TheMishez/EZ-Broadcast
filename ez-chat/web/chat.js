@@ -60,6 +60,19 @@
     } catch { return false; }
   }
 
+  // The event box color (⚙ → Overlay): sets --ev, and black or white text on it.
+  function applyEventColor(c) {
+    const root = document.documentElement.style;
+    if (!/^#[0-9a-f]{6}$/i.test(c || "")) { root.removeProperty("--ev"); root.removeProperty("--ev-text"); return; }
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    root.setProperty("--ev", c);
+    root.setProperty("--ev-text", lum > 0.18 ? "#111" : "#fff");
+  }
+  const loadEventColor = () => fetch("/api/overlay", { cache: "no-store" }).then((r) => r.json())
+    .then((o) => { applyEventColor(o.eventColor); return o; }).catch(() => ({}));
+
   const EVENT_TAGS = { follow: "Follow", sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid" };
 
   function renderMessage(m) {
@@ -324,7 +337,9 @@
     setInterval(() => { if (!events.hidden) renderEvents(); }, 30000); // refresh "5m ago"
     for (const t of tabs.querySelectorAll(".tab")) t.onclick = () => showView(t.dataset.tab);
 
+    loadEventColor();
     connect((ev) => {
+      if (ev.type === "settings") { loadEventColor(); return; }
       if (ev.type === "viewers") { viewers = ev.viewers || {}; renderViewers(); return; }
       if (ev.type === "highlight") { highlighted = ev.message || null; markHighlighted(); return; }
       if (ev.type === "events") { loadEvents(); return; }
@@ -420,6 +435,7 @@
       inputs.forEach((i) => {
         if (i.name.startsWith("alerts.")) return;
         const v = get(cfg, i.name);
+        if (i.type === "color" && i.dataset.default) { i.value = v || i.dataset.default; return; }
         if (i.tagName === "SELECT") { i.value = v || i.dataset.default; if (!i.value) i.value = i.dataset.default; return; }
         i.value = v == null || (v === 0 && !/\.minutes$/.test(i.name)) ? "" : v;
       });
@@ -491,8 +507,13 @@
       document.querySelector('[name="overlay.fade"]').disabled = e.target.checked;
     });
     settings.addEventListener("input", markUnsaved);
+    const evColor = document.getElementById("ev-color");
+    evColor.addEventListener("input", () => applyEventColor(evColor.value));
+    document.getElementById("ev-color-reset").onclick = () => {
+      evColor.value = evColor.dataset.default; applyEventColor(""); markUnsaved();
+    };
     settings.addEventListener("change", markUnsaved);
-    function closeSettings() { showView("feed"); }
+    function closeSettings() { showView("feed"); loadEventColor(); } // drop an unsaved color preview
     settingsBtn.onclick = () => (view === "settings" ? closeSettings() : openSettings());
     helpBtn.onclick = () => showView(view === "help" ? "feed" : "help");
     const runSetup = document.getElementById("run-setup");
@@ -750,6 +771,7 @@
       inputs.forEach((i) => {
         const v = i.value.trim();
         if (/^alerts\.(opacity|size|logo|width|mediaSize)$/.test(i.name)) set(cfg, i.name, parseInt(v, 10));
+        else if (i.name === "overlay.eventColor") set(cfg, i.name, v.toLowerCase() === i.dataset.default ? "" : v);
         else if (i.name === "overlay.fade") set(cfg, i.name, v === "" ? null : Math.max(1, parseInt(v, 10) || 30));
         else if (/^screens\.\w+\.minutes$/.test(i.name)) set(cfg, i.name, v === "" ? null : Math.max(0, parseInt(v, 10) || 0));
         else if (/^goals\.\w+\.target$/.test(i.name)) set(cfg, i.name, Math.max(0, parseFloat(v.replace(",", ".")) || 0));
@@ -787,7 +809,7 @@
     const urlFade = parseFloat(q.get("fade") ?? "30");
     let fade = urlFade;
     const loadFade = () => fetch("/api/overlay", { cache: "no-store" }).then((r) => r.json())
-      .then((o) => { fade = o.fade == null ? urlFade : o.fade; }).catch(() => {});
+      .then((o) => { fade = o.fade == null ? urlFade : o.fade; applyEventColor(o.eventColor); }).catch(() => {});
     loadFade();
     const only = (q.get("platforms") || "").split(",").map((s) => s.trim()).filter(Boolean);
     const size = parseInt(q.get("size") || "", 10);

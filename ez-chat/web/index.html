@@ -87,6 +87,11 @@
       </div>
       <label class="check-line"><input type="checkbox" id="overlay-keep"> Keep messages on screen (chat scrolls instead of fading)</label>
       <label class="field extra-line"><span>Or messages disappear after (seconds)</span><input name="overlay.fade" inputmode="numeric" placeholder="30" autocomplete="off"></label>
+      <div class="ev-color-row">
+        <label for="ev-color">Event box color <span class="hint small">(follows, subs, gifts, donations and raids in chat and on stream)</span></label>
+        <input type="color" id="ev-color" name="overlay.eventColor" data-default="#fbc50d">
+        <button class="btn small ghost" type="button" id="ev-color-reset">Reset</button>
+      </div>
       <p class="hint">Show one message on stream: add a Browser source with this URL (e.g. 900 × 300), then <b>click a message</b> in the chat. Click it again to hide it.</p>
       <div class="copy-row">
         <input id="highlight-url" readonly>
