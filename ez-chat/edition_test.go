@@ -33,8 +33,13 @@ func TestEdition(t *testing.T) {
 			t.Errorf("GET %s = %d, want 200", p, c)
 		}
 	}
-	alertPaths := [][2]string{{"GET", "/alerts"}, {"GET", "/alerts.html"}, {"POST", "/api/test-alert"}, {"GET", "/sfx/coin.ogg"}}
-	for _, p := range alertPaths {
+	// Alerts, and everything else that isn't chat or events, are Full only.
+	notLite := [][2]string{
+		{"GET", "/alerts"}, {"GET", "/alerts.html"}, {"POST", "/api/test-alert"}, {"GET", "/sfx/coin.ogg"},
+		{"POST", "/api/alert-style"}, {"GET", "/goal"}, {"GET", "/api/goals"},
+		{"GET", "/screen"}, {"GET", "/api/screens"}, {"GET", "/frame"},
+	}
+	for _, p := range notLite {
 		c, _ := code(p[0], p[1])
 		if lite && c != 404 {
 			t.Errorf("Lite: %s %s = %d, want 404", p[0], p[1], c)
@@ -43,8 +48,10 @@ func TestEdition(t *testing.T) {
 			t.Errorf("full: %s %s = 404", p[0], p[1])
 		}
 	}
-	if !fullOnly("/api/events/12/replay") || fullOnly("/api/events/seen") || fullOnly("/api/alert-style") {
-		t.Error("fullOnly picks the wrong paths")
+	// Lite is allow-only: something new is out until it's added on purpose.
+	if liteAllowed("GET", "/brand-new-alert-thing") || liteAllowed("POST", "/api/events/12/replay") ||
+		!liteAllowed("POST", "/api/events/seen") || !liteAllowed("GET", "/icons/kick.svg") {
+		t.Error("liteAllowed picks the wrong paths")
 	}
 }
 

@@ -97,7 +97,9 @@ go run . --demo        # fake chat from all four platforms → http://127.0.0.1:
 
 ### Lite edition
 
-`-tags lite` builds **EZ Chat Lite**: chat, the overlay, EZ Events and the event box colors, without the alerts that pop up on stream (no alerts page, test alerts, replays, alert pictures or sounds; their settings are hidden). Everything else is the same code.
+`-tags lite` builds **EZ Chat Lite**: only chat and events, for streamers who have their own alerts. That's the chat dock, the chat overlay, showing one message on stream, EZ Events and the event box colors. No alerts, goal bars or screens.
+
+Lite is allow-only: `liteAllowed` in `edition.go` lists what it serves, and in the dock only settings and help cards marked `data-lite` show. Anything added to EZ Chat later stays out of Lite unless it's added there on purpose (chat and events only, never alerts).
 
 ```sh
 go test -tags lite ./...

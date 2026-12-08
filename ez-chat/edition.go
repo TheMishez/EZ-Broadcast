@@ -1,10 +1,14 @@
 package main
 
-// EZ Chat comes in two editions. The full one is what EZGG Live ships; Lite
-// (go build -tags lite) keeps chat, the overlay, EZ Events and the event box
-// colors but has no on-stream alert box: no alerts page, test alerts, replays,
-// alert pictures or sounds. The dock asks GET /api/edition and hides what Lite
-// doesn't have.
+// EZ Chat comes in two editions. The full one is what EZGG Live ships. Lite
+// (go build -tags lite) is only chat and events, for streamers who have their
+// own alerts: the chat dock, the chat overlay, showing one message on stream,
+// EZ Events and the event box colors. No alerts, goals or screens.
+//
+// Lite is allow-only: liteAllowed lists what it serves and everything else is
+// turned away, so anything added to EZ Chat later stays out of Lite until it's
+// put on that list on purpose. The dock asks GET /api/edition and, in Lite,
+// shows only the settings cards marked data-lite.
 
 import (
 	"encoding/json"
@@ -19,19 +23,33 @@ func editionName() string {
 	return "full"
 }
 
-// fullOnly reports whether a path belongs to the on-stream alerts. The alert
-// colors (GET /api/alert-style) stay: goal bars and screens use them too.
-func fullOnly(path string) bool {
+// liteAllowed reports whether EZ Chat Lite serves this request. Add to it
+// only chat and events features, never alerts.
+func liteAllowed(method, path string) bool {
 	switch path {
-	case "/alerts", "/alerts.html", "/api/test-alert", "/api/alert-pack":
+	// pages: chat dock, chat overlay, one message on stream, EZ Events
+	case "/", "/index.html", "/overlay", "/overlay.html", "/highlight", "/highlight.html",
+		"/tracker", "/tracker.html", "/chat.js", "/chat.css", "/ez-mark.png",
+		// live chat and events to the pages
+		"/live", "/events",
+		// settings, platform logins, update notice, error reports
+		"/api/config", "/api/version", "/api/update/open", "/api/client-error",
+		// overlay settings (fade, event box color) and the highlighted message
+		"/api/overlay", "/api/highlight",
+		// EZ Events: list, tick off, clear (no replays: they show alerts)
+		"/api/events", "/api/events/seen", "/api/events/clear",
+		// EZGG Live's setup wizard (the plugin build turns it away anyway)
+		"/setup", "/setup.html", "/setup.js":
 		return true
+	case "/api/alert-style":
+		return method == http.MethodGet // colors for the highlighted message
 	}
-	for _, p := range []string{"/api/sounds/", "/sounds/", "/sfx/", "/api/alert-media/", "/alert-media/", "/api/alert-image", "/alert-image"} {
+	for _, p := range []string{"/icons/", "/api/twitch", "/api/setup"} {
 		if strings.HasPrefix(path, p) {
 			return true
 		}
 	}
-	return strings.HasPrefix(path, "/api/events/") && strings.HasSuffix(path, "/replay")
+	return false
 }
 
 // withEdition answers GET /api/edition and, in Lite, turns away the alert
@@ -48,8 +66,8 @@ func withEdition(next http.Handler) http.Handler {
 			http.Error(w, "The stream setup wizard is part of EZGG Live.", http.StatusNotFound)
 			return
 		}
-		if lite && fullOnly(r.URL.Path) {
-			http.Error(w, "On-stream alerts aren't part of EZ Chat Lite.", http.StatusNotFound)
+		if lite && !liteAllowed(r.Method, r.URL.Path) {
+			http.Error(w, "Not part of EZ Chat Lite (chat and events only).", http.StatusNotFound)
 			return
 		}
 		next.ServeHTTP(w, r)

@@ -28,6 +28,9 @@ func TestDonationValue(t *testing.T) {
 }
 
 func TestGoals(t *testing.T) {
+	if lite {
+		t.Skip("goal bars aren't part of EZ Chat Lite (edition_test.go checks they're turned away)")
+	}
 	web, _ := fs.Sub(webFS, "web")
 	dir := t.TempDir()
 	app := &App{hub: chat.NewHub(), cfgPath: filepath.Join(dir, "ez-chat.json")}

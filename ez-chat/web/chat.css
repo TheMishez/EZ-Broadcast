@@ -111,8 +111,10 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 /* --ev is the event box color (⚙ → Overlay → Event box color); --ev-text is
    black or white, whichever reads better on it. */
 :root { --ev: var(--accent); --ev-text: #111; }
-/* EZ Chat Lite has no on-stream alerts. */
-.lite [data-full], .lite .full-only { display: none !important; }
+/* EZ Chat Lite is chat and events only: settings and help cards show only
+   when marked data-lite, so new features stay out of Lite unless added. */
+.lite [data-full], .lite .full-only,
+.lite #settings > .card:not([data-lite]), .lite #help > .card:not([data-lite]) { display: none !important; }
 /* The standalone OBS plugin (vs EZGG Live). */
 .plugin [data-live], html:not(.plugin) [data-plugin] { display: none !important; }
 .msg.event-line { background: color-mix(in srgb, var(--ev) 16%, #0e0e0e); border: 1px solid color-mix(in srgb, var(--ev) 55%, transparent); color: var(--text); font-style: normal;
