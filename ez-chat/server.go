@@ -195,7 +195,7 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 		}
 	})
 
-	return localOnly(mux, port)
+	return localOnly(withEdition(mux), port)
 }
 
 // localOnly blocks other websites from talking to EZ Chat through the

@@ -140,14 +140,20 @@ func TestEvents(t *testing.T) {
 	}
 	_, live, cancel := app.hub.Subscribe()
 	defer cancel()
-	if c := do("POST", "/api/events/0/replay").Code; c != 204 {
-		t.Fatalf("replay: %d", c)
-	}
-	if e := <-live; e.Type != "test-alert" || e.Message.User != "first" || e.Message.ID != "" {
-		t.Fatalf("replayed: %+v", e)
-	}
-	if c := do("POST", "/api/events/5/replay").Code; c != 404 {
-		t.Fatalf("missing: %d", c)
+	if lite {
+		if c := do("POST", "/api/events/0/replay").Code; c != 404 {
+			t.Fatalf("Lite has no replay: %d", c)
+		}
+	} else {
+		if c := do("POST", "/api/events/0/replay").Code; c != 204 {
+			t.Fatalf("replay: %d", c)
+		}
+		if e := <-live; e.Type != "test-alert" || e.Message.User != "first" || e.Message.ID != "" {
+			t.Fatalf("replayed: %+v", e)
+		}
+		if c := do("POST", "/api/events/5/replay").Code; c != 404 {
+			t.Fatalf("missing: %d", c)
+		}
 	}
 
 	// Tick one off, and it stays ticked after a restart (events.json).

@@ -78,12 +78,14 @@ func TestLiveWebSocket(t *testing.T) {
 	if e := readWSText(t, rd); !strings.Contains(e, `"type":"live"`) {
 		t.Fatalf("history should end with a live marker: %s", e)
 	}
-	post, _ := http.Post(srv.URL+"/api/test-alert", "", nil)
-	if post.StatusCode != 204 {
-		t.Fatalf("test alert: %d", post.StatusCode)
-	}
-	if e := readWSText(t, rd); !strings.Contains(e, `"type":"test-alert"`) {
-		t.Fatalf("test alert event: %s", e)
+	if !lite { // Lite has no alerts to test
+		post, _ := http.Post(srv.URL+"/api/test-alert", "", nil)
+		if post.StatusCode != 204 {
+			t.Fatalf("test alert: %d", post.StatusCode)
+		}
+		if e := readWSText(t, rd); !strings.Contains(e, `"type":"test-alert"`) {
+			t.Fatalf("test alert event: %s", e)
+		}
 	}
 
 	// Another site's page must not open the stream.

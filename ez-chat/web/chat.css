@@ -111,6 +111,8 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
 /* --ev is the event box color (⚙ → Overlay → Event box color); --ev-text is
    black or white, whichever reads better on it. */
 :root { --ev: var(--accent); --ev-text: #111; }
+/* EZ Chat Lite has no on-stream alerts. */
+.lite [data-full], .lite .full-only { display: none !important; }
 .msg.event-line { background: color-mix(in srgb, var(--ev) 16%, #0e0e0e); border: 1px solid color-mix(in srgb, var(--ev) 55%, transparent); color: var(--text); font-style: normal;
   padding: 5px 8px; margin: 4px 0; border-radius: var(--radius-sm); }
 .msg .badge.ev-tag { background: var(--ev); color: var(--ev-text); border-color: var(--ev); font-weight: 800; }

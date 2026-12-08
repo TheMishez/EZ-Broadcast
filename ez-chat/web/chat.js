@@ -73,6 +73,11 @@
   const loadEventColor = () => fetch("/api/overlay", { cache: "no-store" }).then((r) => r.json())
     .then((o) => { applyEventColor(o.eventColor); return o; }).catch(() => ({}));
 
+  // Lite edition (no on-stream alerts): mark the page so .lite rules hide the
+  // alert settings and Replay buttons.
+  const checkEdition = () => fetch("/api/edition", { cache: "no-store" }).then((r) => r.json())
+    .then((e) => document.documentElement.classList.toggle("lite", e.edition === "lite")).catch(() => {});
+
   const EVENT_TAGS = { follow: "Follow", sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid" };
 
   function renderMessage(m) {
@@ -312,7 +317,7 @@
         if (text) body.append(el("div", "event-text", text));
         const when = el("span", "event-time", ago(m.time));
         when.title = new Date(m.time).toLocaleString();
-        const replay = el("button", "btn small", "Replay");
+        const replay = el("button", "btn small full-only", "Replay");
         replay.title = "Show this alert on stream again";
         replay.onclick = async () => {
           const ok = await fetch(`/api/events/${m.seq}/replay`, { method: "POST" }).then((r) => r.ok).catch(() => false);
@@ -338,6 +343,7 @@
     for (const t of tabs.querySelectorAll(".tab")) t.onclick = () => showView(t.dataset.tab);
 
     loadEventColor();
+    checkEdition();
     connect((ev) => {
       if (ev.type === "settings") { loadEventColor(); return; }
       if (ev.type === "viewers") { viewers = ev.viewers || {}; renderViewers(); return; }
@@ -1283,6 +1289,7 @@
     const filters = document.getElementById("tr-filters");
     const viewersBox = document.getElementById("tr-viewers");
     const viewersTotal = document.getElementById("tr-viewers-total");
+    checkEdition();
     const WORDS = { sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid", follow: "Follow" };
     const FILTERS = {
       all: () => true,
@@ -1342,7 +1349,7 @@
         if (text) body.append(el("div", "event-text", text));
         const when = el("span", "event-time", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
         when.title = t.toLocaleString();
-        const replay = el("button", "btn small", "Replay");
+        const replay = el("button", "btn small full-only", "Replay");
         replay.title = "Show this alert on stream again";
         replay.onclick = async () => {
           const ok = await post(`/api/events/${m.seq}/replay`);

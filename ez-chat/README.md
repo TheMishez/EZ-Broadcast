@@ -94,3 +94,12 @@ type Connector interface {
 go test ./...
 go run . --demo        # fake chat from all four platforms → http://127.0.0.1:17770
 ```
+
+### Lite edition
+
+`-tags lite` builds **EZ Chat Lite**: chat, the overlay, EZ Events and the event box colors, without the alerts that pop up on stream (no alerts page, test alerts, replays, alert pictures or sounds; their settings are hidden). Everything else is the same code.
+
+```sh
+go test -tags lite ./...
+go run -tags lite . --demo
+```
