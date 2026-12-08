@@ -18,11 +18,14 @@ import (
 // version is set by the build: -ldflags "-X main.version=0.1.4". Dev builds don't check.
 var version = "0.0.0-dev"
 
-const releasesAPI = "https://api.github.com/repos/TheMishez/EZ-Broadcast/releases/latest"
-const releasesPage = "https://github.com/TheMishez/EZ-Broadcast/releases/latest"
+func releasesAPI() string {
+	return "https://api.github.com/repos/" + releasesRepo() + "/releases/latest"
+}
+func releasesPage() string { return "https://github.com/" + releasesRepo() + "/releases/latest" }
 
 // UpdateInfo is what the dock shows.
 type UpdateInfo struct {
+	Product string `json:"product"`          // "EZGG Live", "EZGG Multi-Stream Chat", …
 	Version string `json:"version"`          // this install
 	Latest  string `json:"latest,omitempty"` // newest release, if newer than this one
 	Notes   string `json:"notes,omitempty"`  // the release's page
@@ -91,21 +94,22 @@ func (u *updater) check(ctx context.Context, api string) error {
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&rel); err != nil {
 		return err
 	}
-	download := releasesPage
+	download := releasesPage()
+	repoURL := "https://github.com/" + releasesRepo() + "/"
 	for _, a := range rel.Assets {
 		n := strings.ToLower(a.Name)
-		if strings.HasPrefix(n, "ezgg-live-setup") && strings.HasSuffix(n, ".exe") &&
-			strings.HasPrefix(a.URL, "https://github.com/TheMishez/EZ-Broadcast/releases/download/") {
+		if strings.HasPrefix(n, installerPrefix()) && strings.HasSuffix(n, ".exe") &&
+			strings.HasPrefix(a.URL, repoURL+"releases/download/") {
 			download = a.URL
 		}
 	}
 	u.mu.Lock()
 	u.latest = strings.TrimPrefix(rel.Tag, "v")
 	u.download = download
-	if strings.HasPrefix(rel.URL, "https://github.com/TheMishez/EZ-Broadcast/") {
+	if strings.HasPrefix(rel.URL, repoURL) {
 		u.notes = rel.URL
 	} else {
-		u.notes = releasesPage
+		u.notes = releasesPage()
 	}
 	u.mu.Unlock()
 	return nil
@@ -117,7 +121,7 @@ func (u *updater) loop(ctx context.Context) {
 		return // dev build
 	}
 	for {
-		if err := u.check(ctx, releasesAPI); err != nil {
+		if err := u.check(ctx, releasesAPI()); err != nil {
 			log.Printf("update check: %v", err)
 		}
 		select {
@@ -131,7 +135,7 @@ func (u *updater) loop(ctx context.Context) {
 func (u *updater) info() UpdateInfo {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	out := UpdateInfo{Version: version}
+	out := UpdateInfo{Product: productName(), Version: version}
 	if newerVersion(u.latest, version) {
 		out.Latest, out.Notes = u.latest, u.notes
 	}
@@ -151,7 +155,7 @@ func addUpdateRoutes(mux *http.ServeMux, app *App) {
 		url := app.updates.download
 		app.updates.mu.Unlock()
 		if url == "" {
-			url = releasesPage
+			url = releasesPage()
 		}
 		if err := openBrowser(url); err != nil {
 			http.Error(w, "couldn't open the browser", 500)

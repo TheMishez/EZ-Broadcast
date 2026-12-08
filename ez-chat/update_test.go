@@ -54,3 +54,33 @@ func TestUpdateCheck(t *testing.T) {
 		t.Fatal("up to date: no notice")
 	}
 }
+
+// The plugin's helper takes the installer for its own edition from the
+// plugin's releases.
+func TestPluginUpdateCheck(t *testing.T) {
+	const base = "https://github.com/TheMishez/EZGG-Multi-Stream-Chat-Plugin/releases/download/v1.0.0/"
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"tag_name":"v1.0.0","html_url":"https://github.com/TheMishez/EZGG-Multi-Stream-Chat-Plugin/releases/tag/v1.0.0",
+		  "assets":[{"name":"EZGG-Multi-Stream-Chat-Lite-Setup-1.0.0.exe","browser_download_url":"` + base + `EZGG-Multi-Stream-Chat-Lite-Setup-1.0.0.exe"},
+		            {"name":"EZGG-Multi-Stream-Chat-Setup-1.0.0.exe","browser_download_url":"` + base + `EZGG-Multi-Stream-Chat-Setup-1.0.0.exe"},
+		            {"name":"EZGG-Live-Setup-1.0.0.exe","browser_download_url":"https://github.com/TheMishez/EZ-Broadcast/releases/download/v1.0.0/EZGG-Live-Setup-1.0.0.exe"}]}`))
+	}))
+	defer gh.Close()
+	oldP, oldV := product, version
+	product, version = "plugin", "0.9.0"
+	defer func() { product, version = oldP, oldV }()
+	var u updater
+	if err := u.check(context.Background(), gh.URL); err != nil {
+		t.Fatal(err)
+	}
+	want := base + "EZGG-Multi-Stream-Chat-Setup-1.0.0.exe"
+	if lite {
+		want = base + "EZGG-Multi-Stream-Chat-Lite-Setup-1.0.0.exe"
+	}
+	if u.download != want {
+		t.Fatalf("download: %s, want %s", u.download, want)
+	}
+	if info := u.info(); info.Latest != "1.0.0" || info.Product != productName() || info.Notes == "" {
+		t.Fatalf("info: %+v", info)
+	}
+}

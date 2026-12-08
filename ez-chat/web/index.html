@@ -30,7 +30,7 @@
   <button id="jump" class="jump" hidden>New messages ↓</button>
 
   <section id="settings" class="settings" hidden>
-    <div class="card">
+    <div class="card" data-lite>
       <h2 class="label">Chat sources</h2>
       <p class="hint">Fill in the platforms you stream to. Leave the rest blank.</p>
 
@@ -78,7 +78,7 @@
       </details>
     </div>
 
-    <div class="card">
+    <div class="card" data-lite>
       <h2 class="label">Overlay</h2>
       <p class="hint">Add a <b>Browser</b> source in OBS with this URL to show chat on stream.</p>
       <div class="copy-row">
@@ -87,6 +87,11 @@
       </div>
       <label class="check-line"><input type="checkbox" id="overlay-keep"> Keep messages on screen (chat scrolls instead of fading)</label>
       <label class="field extra-line"><span>Or messages disappear after (seconds)</span><input name="overlay.fade" inputmode="numeric" placeholder="30" autocomplete="off"></label>
+      <div class="ev-color-row">
+        <label for="ev-color">Event box color <span class="hint small">(follows, subs, gifts, donations and raids in chat and on stream)</span></label>
+        <input type="color" id="ev-color" name="overlay.eventColor" data-default="#fbc50d">
+        <button class="btn small ghost" type="button" id="ev-color-reset">Reset</button>
+      </div>
       <p class="hint">Show one message on stream: add a Browser source with this URL (e.g. 900 × 300), then <b>click a message</b> in the chat. Click it again to hide it.</p>
       <div class="copy-row">
         <input id="highlight-url" readonly>
@@ -160,7 +165,7 @@
       <div class="copy-row"><input data-url="/frame" readonly><button class="btn" data-copy>Copy</button></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-full>
       <h2 class="label">Alerts</h2>
       <p class="hint">One alert box for every platform: subs, gifted subs, bits, Super Chats, rants, TikTok gifts and raids.
         Add a <b>Browser</b> source in OBS with this URL (e.g. 800 × 450).</p>
@@ -365,13 +370,13 @@
   </section>
 
   <section id="help" class="settings help" hidden>
-    <div class="card">
+    <div class="card" data-live>
       <h2 class="label">Stream setup</h2>
       <p class="hint">Where you stream, your stream keys (multistream to every platform at once), and the best encoder,
         bitrate and resolution for your PC. Opens in your browser.</p>
       <div class="empty-actions left"><button class="btn primary" id="run-setup">Run setup</button></div>
     </div>
-    <div class="card">
+    <div class="card" data-lite>
       <h2 class="label">Set up EZ Chat</h2>
       <ol class="steps">
         <li>Click <b>⚙</b> (top right of this panel).</li>
@@ -398,7 +403,7 @@
       <div class="empty-actions left"><button class="btn primary" data-open-settings>Open settings</button></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-lite>
       <h2 class="label">Show chat on stream</h2>
       <ol class="steps">
         <li>Open <b>⚙</b> and click <b>Copy</b> next to the overlay URL.</li>
@@ -408,7 +413,7 @@
       <p class="hint">Add <code>&amp;platforms=twitch,kick</code> to the URL to show only some platforms, or <code>&amp;size=24</code> for bigger text. <code>fade=30</code> hides messages after 30 seconds (<code>fade=0</code> keeps them).</p>
     </div>
 
-    <div class="card">
+    <div class="card" data-full>
       <h2 class="label">Alerts on stream</h2>
       <ol class="steps">
         <li>Open <b>⚙</b> and click <b>Copy</b> next to the alerts URL.</li>
@@ -418,10 +423,11 @@
       <p class="hint">Alerts show subs, gifted subs, bits, Super Chats and memberships, Rumble rants, TikTok gifts, and Twitch raids and Kick hosts. Add <code>?duration=10</code> to keep each one up longer, <code>?sound=0</code> to mute the chime, or <code>?platforms=twitch,tiktok</code> for only some platforms.</p>
     </div>
 
-    <div class="card">
+    <div class="card" data-lite>
       <h2 class="label">If something's not working</h2>
       <ul class="faq">
-        <li><b>This panel is blank or says it can't connect:</b> open EZGG Live from its shortcut (Start menu or desktop), not <code>obs64.exe</code>. The shortcut starts EZ Chat too.</li>
+        <li data-live><b>This panel is blank or says it can't connect:</b> open EZGG Live from its shortcut (Start menu or desktop), not <code>obs64.exe</code>. The shortcut starts EZ Chat too.</li>
+        <li data-plugin><b>This panel is blank or says it can't connect:</b> restart OBS (EZ Chat starts with it). If it still won't connect, another copy of EZ Chat (e.g. EZGG Live) may already be using its port: close it and restart OBS.</li>
         <li><b>YouTube says "waiting":</b> normal. It connects automatically once your stream is live.</li>
         <li><b>Kick won't connect:</b> open <b>⚙ → Advanced</b> and enter your Kick chatroom ID.</li>
         <li><b>Rumble messages are a few seconds behind:</b> normal. Rumble's API is checked every 3 seconds.</li>

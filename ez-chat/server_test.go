@@ -68,6 +68,9 @@ func TestConfigRoundTripAndPages(t *testing.T) {
 		req.Host = "127.0.0.1:17770"
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
+		if lite && path == "/alerts" { // edition_test.go checks Lite turns it away
+			continue
+		}
 		if rec.Code != 200 {
 			t.Errorf("%s: %d", path, rec.Code)
 		}
@@ -77,6 +80,9 @@ func TestConfigRoundTripAndPages(t *testing.T) {
 // The event stream marks where history ends ("live"), and a test alert reaches
 // connected pages without going into the chat history.
 func TestEventsLiveMarkerAndTestAlert(t *testing.T) {
+	if lite {
+		t.Skip("alerts aren't part of EZ Chat Lite (edition_test.go checks they're turned away)")
+	}
 	web, _ := fs.Sub(webFS, "web")
 	app := &App{hub: chat.NewHub(), cfgPath: filepath.Join(t.TempDir(), "ez-chat.json")}
 	app.cfg.Port = 17770
@@ -164,6 +170,9 @@ func TestAlertStyleDefaultsAndValidation(t *testing.T) {
 }
 
 func TestAlertSoundsUploadServeAndTest(t *testing.T) {
+	if lite {
+		t.Skip("alerts aren't part of EZ Chat Lite (edition_test.go checks they're turned away)")
+	}
 	h := testServer(t)
 	do := func(method, path string, body []byte) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, bytes.NewReader(body))
@@ -222,6 +231,9 @@ func TestSaveOnlyRestartsChatsWhenSourcesChange(t *testing.T) {
 }
 
 func TestAlertImageUploadServeAndRemove(t *testing.T) {
+	if lite {
+		t.Skip("alerts aren't part of EZ Chat Lite (edition_test.go checks they're turned away)")
+	}
 	h := testServer(t)
 	do := func(method, path string, body []byte) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, bytes.NewReader(body))
@@ -261,6 +273,9 @@ func TestAlertImageUploadServeAndRemove(t *testing.T) {
 }
 
 func TestAlertMediaPerEvent(t *testing.T) {
+	if lite {
+		t.Skip("alerts aren't part of EZ Chat Lite (edition_test.go checks they're turned away)")
+	}
 	h := testServer(t)
 	do := func(method, path string, body []byte) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, bytes.NewReader(body))
@@ -307,6 +322,9 @@ func TestAlertMediaPerEvent(t *testing.T) {
 }
 
 func TestAlertPack(t *testing.T) {
+	if lite {
+		t.Skip("alerts aren't part of EZ Chat Lite (edition_test.go checks they're turned away)")
+	}
 	web, _ := fs.Sub(webFS, "web")
 	install := t.TempDir()
 	app := &App{hub: chat.NewHub(), cfgPath: filepath.Join(install, "ez-chat", "ez-chat.json")}

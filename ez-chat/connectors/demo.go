@@ -21,14 +21,17 @@ var demoLines = []struct {
 	badges      []string
 	parts       []chat.Part
 	kind, amt   string
+	alert       string
 }{
-	{"Albright55", "#1E90FF", []string{"broadcaster"}, chat.TextParts("we are so back"), "chat", ""},
-	{"aimgod_99", "#FF4500", []string{"sub"}, []chat.Part{{Type: "text", Text: "that flick was insane "}, {Type: "emote", Text: "Kappa", URL: "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0"}}, "chat", ""},
-	{"modsquad", "#00FF7F", []string{"mod"}, chat.TextParts("reminder: be nice in chat"), "chat", ""},
-	{"lurker42", "", nil, chat.TextParts("first time catching a stream, hi!"), "chat", ""},
-	{"rantking", "", nil, chat.TextParts("keep the CS2 grind going"), "donation", "$5.00"},
-	{"newsub", "#DAA520", []string{"sub"}, chat.TextParts("subscribed for 3 months!"), "sub", ""},
-	{"ezgg_fan", "#8A2BE2", []string{"vip"}, chat.TextParts("EZ pads on sale yet?"), "chat", ""},
+	{"Albright55", "#1E90FF", []string{"broadcaster"}, chat.TextParts("we are so back"), "chat", "", ""},
+	{"aimgod_99", "#FF4500", []string{"sub"}, []chat.Part{{Type: "text", Text: "that flick was insane "}, {Type: "emote", Text: "Kappa", URL: "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0"}}, "chat", "", ""},
+	{"modsquad", "#00FF7F", []string{"mod"}, chat.TextParts("reminder: be nice in chat"), "chat", "", ""},
+	{"lurker42", "", nil, chat.TextParts("first time catching a stream, hi!"), "chat", "", ""},
+	{"rantking", "", nil, chat.TextParts("keep the CS2 grind going"), "donation", "$5.00", ""},
+	{"newsub", "#DAA520", []string{"sub"}, chat.TextParts("subscribed for 3 months!"), "sub", "", ""},
+	{"ezgg_fan", "#8A2BE2", []string{"vip"}, chat.TextParts("EZ pads on sale yet?"), "chat", "", ""},
+	{"newfan", "#FF69B4", nil, chat.TextParts("followed"), "system", "", "follow"},
+	{"raidleader", "#00BFFF", nil, chat.TextParts("is raiding the channel!"), "system", "25 viewers", "raid"},
 }
 
 func (d *Demo) Run(ctx context.Context, out chat.Sink) error {
@@ -49,7 +52,7 @@ func (d *Demo) Run(ctx context.Context, out chat.Sink) error {
 		n++
 		out.Emit(chat.Message{
 			ID: fmt.Sprintf("demo-%s-%d", d.Name, n), Kind: l.kind, Channel: "demo",
-			User: l.user, Color: l.color, Badges: l.badges, Parts: l.parts, Amount: l.amt,
+			User: l.user, Color: l.color, Badges: l.badges, Parts: l.parts, Amount: l.amt, Alert: l.alert,
 		})
 	}
 }

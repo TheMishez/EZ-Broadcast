@@ -21,3 +21,20 @@ func TestOverlayFade(t *testing.T) {
 		}
 	}
 }
+
+func TestEventColor(t *testing.T) {
+	cases := map[string]string{
+		"":         "",
+		"#FF00AA":  "#ff00aa",
+		"#12ab34":  "#12ab34",
+		"red":      "",
+		"#fff":     "",
+		"#12ab34;": "",
+		"url(x)":   "",
+	}
+	for in, want := range cases {
+		if got := eventColor(OverlayConfig{EventColor: in}); got != want {
+			t.Errorf("eventColor(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

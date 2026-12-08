@@ -107,6 +107,19 @@ body.dock { background: var(--bg); display: flex; flex-direction: column; overfl
   padding: 5px 8px; margin: 4px 0; border-radius: var(--radius-sm); }
 .msg .amount { font-weight: 800; color: var(--accent); margin-right: 5px; }
 .msg.system { color: var(--muted); font-style: italic; }
+/* Event lines in chat: follows, subs, gifts, donations and raids, with a yellow tag. */
+/* --ev is the event box color (⚙ → Overlay → Event box color); --ev-text is
+   black or white, whichever reads better on it. */
+:root { --ev: var(--accent); --ev-text: #111; }
+/* EZ Chat Lite is chat and events only: settings and help cards show only
+   when marked data-lite, so new features stay out of Lite unless added. */
+.lite [data-full], .lite .full-only,
+.lite #settings > .card:not([data-lite]), .lite #help > .card:not([data-lite]) { display: none !important; }
+/* The standalone OBS plugin (vs EZGG Live). */
+.plugin [data-live], html:not(.plugin) [data-plugin] { display: none !important; }
+.msg.event-line { background: color-mix(in srgb, var(--ev) 16%, #0e0e0e); border: 1px solid color-mix(in srgb, var(--ev) 55%, transparent); color: var(--text); font-style: normal;
+  padding: 5px 8px; margin: 4px 0; border-radius: var(--radius-sm); }
+.msg .badge.ev-tag { background: var(--ev); color: var(--ev-text); border-color: var(--ev); font-weight: 800; }
 
 .pill { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px;
   border-radius: 4px; font: 800 10px/1 var(--font); color: #fff; flex: none; }
@@ -195,8 +208,11 @@ body.overlay { background: transparent; overflow: hidden; }
   border-radius: var(--radius); padding: 5px 10px; margin-top: 6px;
   animation: in .25s ease-out; transition: opacity .6s; }
 .overlay .msg.donation, .overlay .msg.sub { background: rgba(44, 37, 12, .85); border-color: var(--accent-line); }
+.overlay .msg.event-line { background: color-mix(in srgb, color-mix(in srgb, var(--ev) 22%, #0e0e0e) 85%, transparent);
+  border-color: color-mix(in srgb, var(--ev) 60%, transparent); }
 .overlay .msg .pill { width: 1.9em; height: 1.9em; font-size: .65em; } /* ≈1.25em of the message text */
 .overlay .msg .badge { font-size: .5em; }
+.overlay .msg .badge.ev-tag { font-size: .62em; }
 .overlay .msg.gone { opacity: 0; }
 @keyframes in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -273,7 +289,9 @@ body.alerts { background: transparent; overflow: hidden; }
 .alert-style { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 12px; }
 .alert-style label { display: flex; align-items: center; justify-content: space-between; gap: 8px;
   font-size: 12.5px; color: var(--muted); }
-.alert-style input[type=color] { width: 44px; height: 28px; padding: 2px; flex: none; cursor: pointer; }
+.ev-color-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 14px; font-size: 12.5px; color: var(--muted); }
+.ev-color-row label { flex: 1 1 200px; }
+.ev-color-row input[type=color], .alert-style input[type=color] { width: 44px; height: 28px; padding: 2px; flex: none; cursor: pointer; }
 .alert-style input[type=range] { padding: 0; width: 100%; accent-color: var(--accent); }
 .alert-style .wide { grid-column: 1 / -1; }
 .alert-style label.range { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
@@ -340,6 +358,32 @@ body.alerts { background: transparent; overflow: hidden; }
 .event-text { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
 .event-time { font-size: 11px; color: var(--dim); white-space: nowrap; }
 .events .empty.small { font-size: 12.5px; color: var(--muted); padding: 24px 8px; text-align: center; }
+.event.unseen { border-color: var(--accent-line); box-shadow: inset 3px 0 0 var(--accent); }
+.events-tip { font-size: 11.5px; color: var(--dim); text-align: center; margin: 10px 0 4px; }
+.events-tip code { color: var(--muted); user-select: all; }
+
+/* ---------- EZ Events tracker (/tracker, its own OBS dock) ---------- */
+.tracker .tr-new { background: var(--accent); color: #111; border-radius: 99px; font-size: 11px; font-weight: 800; padding: 1px 8px; }
+.tracker .bar .viewers { margin-left: auto; }
+.tr-tools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px;
+  border-bottom: 1px solid var(--line); background: var(--bg-inset); }
+.tr-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.tr-filters button { background: var(--btn); color: var(--muted); border: 1px solid var(--btn-line); border-radius: 99px;
+  font: 600 11.5px var(--font); padding: 3px 10px; cursor: pointer; }
+.tr-filters button:hover { color: var(--text); }
+.tr-filters button.active { background: var(--accent-tint); color: var(--accent); border-color: var(--accent-line); }
+.tr-only { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12px; color: var(--muted); cursor: pointer; }
+.tr-actions { display: inline-flex; gap: 4px; margin-left: auto; }
+.tr-list { flex: 1; overflow-y: auto; padding: 4px 10px 10px; }
+.tr-list .empty.small { font-size: 12.5px; color: var(--muted); padding: 28px 8px; text-align: center; }
+.tr-day { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 10px 2px 6px; }
+.tr-row { grid-template-columns: auto auto 1fr auto auto; }
+.tr-row .event-top { font-size: 14px; }
+.tr-row:not(.unseen) { opacity: .72; }
+.tr-tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent-line); background: none; color: #111;
+  font: 800 12px var(--font); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.tr-tick:hover { border-color: var(--accent); }
+.tr-row:not(.unseen) .tr-tick { background: var(--accent); border-color: var(--accent); }
 
 /* ---------- EZ screens (1920 × 1080 Browser source; sizes follow the width) ---------- */
 body.ez-screen { background: #0a0a0a; overflow: hidden; position: relative; font-size: 1vw; }
