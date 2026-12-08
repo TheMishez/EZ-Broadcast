@@ -60,6 +60,8 @@
     } catch { return false; }
   }
 
+  const EVENT_TAGS = { follow: "Follow", sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid" };
+
   function renderMessage(m) {
     const row = el("div", `msg ${m.kind || "chat"} p-${m.platform}`);
     row.dataset.platform = m.platform;
@@ -67,6 +69,12 @@
     const pill = el("span", `pill ${m.platform}`, p.letter);
     pill.title = `${p.name}${m.channel ? " · " + m.channel : ""}`;
     row.append(pill);
+    // Follows, subs, gifts, donations and raids stand out in chat (and on stream).
+    const tag = EVENT_TAGS[m.alert];
+    if (tag) {
+      row.classList.add("event-line", `a-${m.alert}`);
+      row.append(el("span", "badge ev-tag", tag));
+    }
 
     for (const b of m.badges || []) {
       const label = { broadcaster: "host", verified: "✓" }[b] || b;
