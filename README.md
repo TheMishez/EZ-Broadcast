@@ -51,6 +51,8 @@ Ready-to-stream setup from EZGGco: official OBS Studio plus a small, hand-picked
 Plus **EZ Chat** (ticked by default): Twitch, Kick, YouTube, Rumble, Razo and TikTok chat merged into one dock inside OBS, a transparent on-stream overlay (messages fade after the time you pick, or stay and scroll like a normal chat), and one alert box for every platform (follows, subs, bits, Super Chats, rants, TikTok gifts, raids; log in with Twitch for Twitch follows) with your own image or GIF per event, text layout, colors, sizes and sounds (the EZ chime, six built-in sounds, or your own). Also:
 - **Viewers and events:** people watching on every platform added up at the top of the dock, an Events tab with every follow, sub, gift, donation and raid (Replay shows an alert again), and an **EZ Events** dock that keeps the list after OBS closes, with new ones highlighted until you tick them off, so you never miss who subbed.
 - **Show a message on stream:** click a chat message in the dock and the `/highlight` Browser source shows it in your alert style.
+- **Chat your way:** pick the overlay's text size, background (dark box, faint box or text only), platform icons and badges; hide bots (Nightbot, StreamElements, BotRix and others, or your own list) and `!commands` on stream, or in the dock too (off until you turn it on); and spot first-time chatters and messages that mention you, highlighted in the dock.
+- **Two YouTube streams:** horizontal and vertical YouTube streams at the same time both show in chat (the second tagged *stream 2*), with their viewers added up.
 - **Goal bars:** `/goal?type=subs` and `/goal?type=donations` count every platform at once (title, target and progress in settings).
 - **EZ screens:** `/screen?type=starting|brb|ending` full-screen pages with a countdown, EZGGco.com at the top and your socials at the bottom, `/screen?type=bg` an animated EZ background, and `/frame` a webcam border. Each screen has its own animated background (Arena, Speed, Aurora, Hex tech, Equalizer or Plain), and they burst with sparks when someone follows, subs, donates or raids.
 - **Setup page** (`/setup`) and **update alerts** (below).
@@ -147,6 +149,7 @@ To bump OBS or plugins, run the **Update plugin lock** workflow manually. It ope
 - [ ] EZ Chat: Kick and YouTube follows (need an EZGG relay server / Google app review)
 - [ ] EZ Chat: send messages / mod actions (currently read-only)
 - [x] EZ Chat: combined viewer count, Events tab, goal bars, show a chat message on stream
+- [x] EZ Chat: hide bots and !commands, first-chat and mention highlights, overlay look options, two YouTube streams at once
 - [x] Setup page on first launch (stream keys, multistreaming, encoder and quality)
 - [x] Ready-made scenes (Starting Soon, Gameplay, Just Chatting, BRB, Ending) with EZ screens and a webcam frame
 - [x] EZ overlay pack (alerts and stinger matching EZGG branding)
