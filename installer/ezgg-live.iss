@@ -300,6 +300,31 @@ begin
     Result := 'EZGG Live is still open. Close OBS (and end ez-chat.exe in Task Manager if needed), then click Back and Next to try again.';
 end;
 
+// Add the EZ Events dock (http://127.0.0.1:17770/tracker) to OBS's custom browser
+// docks, once per install: a marker file stops it coming back if the user removes it.
+procedure AddEventsDock;
+var
+  Ini, Marker, Docks, Entry: String;
+begin
+  Marker := ExpandConstant('{app}\ez-chat\events-dock-added');
+  if FileExists(Marker) then
+    Exit;
+  Ini := ExpandConstant('{app}\config\obs-studio\user.ini');
+  Docks := Trim(GetIniString('BasicWindow', 'ExtraBrowserDocks', '', Ini));
+  if Pos('17770/tracker', Docks) = 0 then
+  begin
+    Entry := '{"title":"EZ Events","url":"http://127.0.0.1:17770/tracker","uuid":"2998d244-efbb-4e17-bd44-b7ea5708262c"}';
+    if (Docks = '') or (Docks = '[]') then
+      Docks := '[' + Entry + ']'
+    else if (Copy(Docks, 1, 1) = '[') and (Copy(Docks, Length(Docks), 1) = ']') then
+      Docks := Copy(Docks, 1, Length(Docks) - 1) + ',' + Entry + ']'
+    else
+      Exit; // not a list we understand: leave the user's docks alone
+    SetIniString('BasicWindow', 'ExtraBrowserDocks', Docks, Ini);
+  end;
+  SaveStringToFile(Marker, 'EZ Events dock added by the installer. Delete this file to have it added again.', False);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
@@ -318,6 +343,8 @@ begin
   begin
     if ScenesExisted then
       NameReadyScenes;
+    if WizardIsComponentSelected('ezchat') then
+      AddEventsDock;
     if WizardIsComponentSelected('overlays') then
     begin
       AddStingers(ScenesDir + 'EZGG_Live.json');

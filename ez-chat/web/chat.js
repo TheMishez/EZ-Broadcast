@@ -277,8 +277,8 @@
         eventList.append(el("div", "empty small", "Follows, subs, gifts, donations and raids from every platform show up here."));
         return;
       }
-      eventItems.forEach((m, i) => {
-        const row = el("div", `event e-${m.alert}`);
+      eventItems.forEach((m) => {
+        const row = el("div", `event e-${m.alert}${m.seen === false ? " unseen" : ""}`);
         const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
         const pill = el("span", `pill ${m.platform}`, p.letter);
         pill.title = p.name;
@@ -294,13 +294,16 @@
         const replay = el("button", "btn small", "Replay");
         replay.title = "Show this alert on stream again";
         replay.onclick = async () => {
-          const ok = await fetch(`/api/events/${i}/replay`, { method: "POST" }).then((r) => r.ok).catch(() => false);
+          const ok = await fetch(`/api/events/${m.seq}/replay`, { method: "POST" }).then((r) => r.ok).catch(() => false);
           replay.textContent = ok ? "Sent ✓" : "Failed";
           setTimeout(() => (replay.textContent = "Replay"), 1500);
         };
         row.append(pill, body, when, replay);
         eventList.append(row);
       });
+      const tip = el("div", "events-tip", "Want these in their own window? In OBS: Docks → Custom Browser Docks, URL ");
+      tip.append(el("code", null, location.origin + "/tracker"));
+      eventList.append(tip);
     }
     async function loadEvents() {
       const r = await fetch("/api/events", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
@@ -316,6 +319,7 @@
     connect((ev) => {
       if (ev.type === "viewers") { viewers = ev.viewers || {}; renderViewers(); return; }
       if (ev.type === "highlight") { highlighted = ev.message || null; markHighlighted(); return; }
+      if (ev.type === "events") { loadEvents(); return; }
       if (ev.type === "status") {
         statuses[ev.status.platform] = ev.status;
         anyConfigured = Object.values(statuses).some((s) => s.state !== "off");
@@ -328,11 +332,9 @@
       const key = `${m.platform}:${m.id}`;
       if (m.id && seen.has(key)) return; // history replay after reconnect
       if (m.id) seen.add(key);
-      // New alerts also go to the Events tab (history is already in /api/events).
-      if (m.alert && m.alert !== "none" && eventsLoaded && !eventItems.some((e) => sameMsg(e, m))) {
-        eventItems.unshift(m);
-        if (eventItems.length > 100) eventItems.pop();
-        if (events.hidden) unseenEvents++;
+      // New alerts reach the Events tab through the "events" reload; count them for the tab badge.
+      if (m.alert && m.alert !== "none" && eventsLoaded && events.hidden && !eventItems.some((e) => sameMsg(e, m))) {
+        unseenEvents++;
         renderEvents();
       }
       const empty = feed.querySelector(".empty");
@@ -1241,5 +1243,138 @@
     connect((ev) => { if (ev.type === "settings") load(); });
   }
 
-  window.EZChat = { dock, overlay, alerts, highlight, goal, screen, frame };
+  // ------------------------------------------------------------------ tracker
+  // EZ Events (/tracker): every follow, sub, gift, donation and raid, kept
+  // across restarts. New ones stay highlighted until you tick them off.
+  function tracker() {
+    const list = document.getElementById("tr-list");
+    const newBadge = document.getElementById("tr-new");
+    const onlyNew = document.getElementById("tr-only-new");
+    const filters = document.getElementById("tr-filters");
+    const viewersBox = document.getElementById("tr-viewers");
+    const viewersTotal = document.getElementById("tr-viewers-total");
+    const WORDS = { sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid", follow: "Follow" };
+    const FILTERS = {
+      all: () => true,
+      subs: (m) => m.alert === "sub" || m.alert === "gift",
+      follows: (m) => m.alert === "follow",
+      donations: (m) => m.alert === "donation",
+      raids: (m) => m.alert === "raid",
+    };
+    let items = [];
+    let filter = localStorage.getItem("ezEventsFilter") || "all";
+    if (!FILTERS[filter]) filter = "all";
+    onlyNew.checked = localStorage.getItem("ezEventsOnlyNew") === "1";
+
+    const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined }).then((r) => r.ok).catch(() => false);
+    const shown = () => items.filter((m) => FILTERS[filter](m) && (!onlyNew.checked || !m.seen));
+    function dayLabel(d) {
+      const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+      const diff = Math.round((day(new Date()) - day(d)) / 86400000);
+      if (diff === 0) return "Today";
+      if (diff === 1) return "Yesterday";
+      return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    }
+
+    function render() {
+      for (const b of filters.querySelectorAll("button")) b.classList.toggle("active", b.dataset.f === filter);
+      const unseen = items.filter((m) => !m.seen).length;
+      newBadge.hidden = !unseen;
+      newBadge.textContent = `${unseen} new`;
+      document.title = unseen ? `(${unseen}) EZ Events` : "EZ Events";
+      const rows = shown();
+      list.textContent = "";
+      if (!rows.length) {
+        list.append(el("div", "empty small", items.length
+          ? (onlyNew.checked ? "You're all caught up." : "Nothing of this kind yet.")
+          : "Follows, subs, gifts, donations and raids from every platform show up here, and stay until you clear them."));
+        return;
+      }
+      let lastDay = "";
+      for (const m of rows) {
+        const t = new Date(m.time);
+        const label = dayLabel(t);
+        if (label !== lastDay) { list.append(el("div", "tr-day", label)); lastDay = label; }
+        const row = el("div", `event tr-row e-${m.alert}${m.seen ? "" : " unseen"}`);
+        const tick = el("button", "tr-tick", m.seen ? "✓" : "");
+        tick.title = m.seen ? "Seen. Click to mark as new" : "Mark as seen";
+        tick.onclick = () => { m.seen = !m.seen; render(); post("/api/events/seen", { seq: m.seq, seen: m.seen }); };
+        const p = PLATFORMS[m.platform] || { letter: "?", name: m.platform };
+        const pill = el("span", `pill ${m.platform}`, p.letter);
+        pill.title = p.name;
+        const body = el("div", "event-body");
+        const top = el("div", "event-top");
+        top.append(el("span", "event-kind", WORDS[m.alert] || m.alert), el("b", "user", m.user || "Someone"));
+        if (m.amount) top.append(el("span", "amount", m.amount));
+        body.append(top);
+        const text = (m.parts || []).map((x) => x.text || "").join("").trim();
+        if (text) body.append(el("div", "event-text", text));
+        const when = el("span", "event-time", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+        when.title = t.toLocaleString();
+        const replay = el("button", "btn small", "Replay");
+        replay.title = "Show this alert on stream again";
+        replay.onclick = async () => {
+          const ok = await post(`/api/events/${m.seq}/replay`);
+          replay.textContent = ok ? "Sent ✓" : "Failed";
+          setTimeout(() => (replay.textContent = "Replay"), 1500);
+        };
+        row.append(tick, pill, body, when, replay);
+        list.append(row);
+      }
+    }
+
+    async function load() {
+      const r = await fetch("/api/events", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (!r) return;
+      items = r.events || [];
+      renderViewers(r.viewers || {});
+      render();
+    }
+    function renderViewers(v) {
+      const keys = Object.keys(PLATFORMS).filter((k) => v[k] != null);
+      viewersBox.hidden = !keys.length;
+      viewersTotal.textContent = keys.reduce((t, k) => t + v[k], 0).toLocaleString();
+      viewersBox.title = keys.length ? "Watching now: " + keys.map((k) => `${PLATFORMS[k].name} ${v[k].toLocaleString()}`).join(" · ") : "";
+    }
+
+    filters.onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      filter = b.dataset.f;
+      localStorage.setItem("ezEventsFilter", filter);
+      render();
+    };
+    onlyNew.onchange = () => { localStorage.setItem("ezEventsOnlyNew", onlyNew.checked ? "1" : "0"); render(); };
+    document.getElementById("tr-seen-all").onclick = () => { items.forEach((m) => (m.seen = true)); render(); post("/api/events/seen", { all: true, seen: true }); };
+    document.getElementById("tr-clear").onclick = () => {
+      if (confirm("Clear every event from the list? This can't be undone.")) post("/api/events/clear").then(load);
+    };
+    const copyBtn = document.getElementById("tr-copy");
+    copyBtn.onclick = async () => {
+      const names = [...new Set(shown().map((m) => m.user).filter(Boolean))].join(", ");
+      let ok = false;
+      try { await navigator.clipboard.writeText(names); ok = true; } catch (_) {
+        // OBS's browser docks may not allow the clipboard API: fall back to a hidden text box.
+        const ta = el("textarea");
+        ta.value = names;
+        document.body.append(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      }
+      copyBtn.textContent = !names ? "No names" : ok ? "Copied ✓" : "Couldn't copy";
+      setTimeout(() => (copyBtn.textContent = "Copy names"), 1500);
+    };
+
+    const conn = connect((ev) => {
+      if (ev.type === "events") load();
+      else if (ev.type === "viewers") renderViewers(ev.viewers || {});
+    });
+    conn.addEventListener("open", load); // reconnected: catch up
+    load();
+    setInterval(render, 60000); // "Today" becomes "Yesterday" at midnight
+  }
+
+  window.EZChat = { dock, overlay, alerts, highlight, goal, screen, frame, tracker };
 })();

@@ -211,8 +211,9 @@ type App struct {
 
 	twitch *connectors.TwitchAuth // Log in with Twitch (follows); nil in tests
 
-	eventMu sync.Mutex
-	events  []chat.Message // recent alerts (subs, gifts, donations, raids), oldest first
+	eventMu  sync.Mutex
+	events   []storedEvent // follows, subs, gifts, donations and raids, oldest first (events.json)
+	eventSeq int64
 
 	mu     sync.Mutex
 	cfg    Config
@@ -315,6 +316,7 @@ func main() {
 	// First launch with nothing set up yet: the setup wizard opens before OBS.
 	app.setup.first = *launchOBS && app.setup.needsFirstSetup()
 	app.loadGoals()
+	app.loadEvents()
 	app.hub.OnPublish = func(m chat.Message) {
 		app.countGoal(m)
 		app.recordEvent(m)

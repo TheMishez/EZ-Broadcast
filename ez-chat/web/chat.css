@@ -340,6 +340,32 @@ body.alerts { background: transparent; overflow: hidden; }
 .event-text { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
 .event-time { font-size: 11px; color: var(--dim); white-space: nowrap; }
 .events .empty.small { font-size: 12.5px; color: var(--muted); padding: 24px 8px; text-align: center; }
+.event.unseen { border-color: var(--accent-line); box-shadow: inset 3px 0 0 var(--accent); }
+.events-tip { font-size: 11.5px; color: var(--dim); text-align: center; margin: 10px 0 4px; }
+.events-tip code { color: var(--muted); user-select: all; }
+
+/* ---------- EZ Events tracker (/tracker, its own OBS dock) ---------- */
+.tracker .tr-new { background: var(--accent); color: #111; border-radius: 99px; font-size: 11px; font-weight: 800; padding: 1px 8px; }
+.tracker .bar .viewers { margin-left: auto; }
+.tr-tools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px;
+  border-bottom: 1px solid var(--line); background: var(--bg-inset); }
+.tr-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.tr-filters button { background: var(--btn); color: var(--muted); border: 1px solid var(--btn-line); border-radius: 99px;
+  font: 600 11.5px var(--font); padding: 3px 10px; cursor: pointer; }
+.tr-filters button:hover { color: var(--text); }
+.tr-filters button.active { background: var(--accent-tint); color: var(--accent); border-color: var(--accent-line); }
+.tr-only { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12px; color: var(--muted); cursor: pointer; }
+.tr-actions { display: inline-flex; gap: 4px; margin-left: auto; }
+.tr-list { flex: 1; overflow-y: auto; padding: 4px 10px 10px; }
+.tr-list .empty.small { font-size: 12.5px; color: var(--muted); padding: 28px 8px; text-align: center; }
+.tr-day { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 10px 2px 6px; }
+.tr-row { grid-template-columns: auto auto 1fr auto auto; }
+.tr-row .event-top { font-size: 14px; }
+.tr-row:not(.unseen) { opacity: .72; }
+.tr-tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent-line); background: none; color: #111;
+  font: 800 12px var(--font); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.tr-tick:hover { border-color: var(--accent); }
+.tr-row:not(.unseen) .tr-tick { background: var(--accent); border-color: var(--accent); }
 
 /* ---------- EZ screens (1920 × 1080 Browser source; sizes follow the width) ---------- */
 body.ez-screen { background: #0a0a0a; overflow: hidden; position: relative; font-size: 1vw; }

@@ -45,6 +45,10 @@ func newServer(app *App, web fs.FS, port int) http.Handler {
 		r.URL.Path = "/goal.html"
 		files.ServeHTTP(w, r)
 	})
+	mux.HandleFunc("/tracker", func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = "/tracker.html"
+		files.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("/highlight", func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = "/highlight.html"
 		files.ServeHTTP(w, r)

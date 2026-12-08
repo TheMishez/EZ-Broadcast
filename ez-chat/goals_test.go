@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"io/fs"
 	"net/http/httptest"
 	"path/filepath"
@@ -106,26 +107,40 @@ func TestEvents(t *testing.T) {
 	app.hub.Publish(chat.Message{Platform: "kick", ID: "3", Alert: "raid", User: "second"})
 	app.hub.SetStatus(chat.Status{Platform: "kick", State: "live"})
 	app.hub.SetViewers("kick", 12)
-	do := func(method, path string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(method, path, nil)
+	do := func(method, path string, body ...string) *httptest.ResponseRecorder {
+		var rd io.Reader
+		if len(body) > 0 {
+			rd = strings.NewReader(body[0])
+		}
+		req := httptest.NewRequest(method, path, rd)
 		req.Host = "127.0.0.1:17770"
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
 		return rec
 	}
+	type ev struct {
+		chat.Message
+		Seq  int64 `json:"seq"`
+		Seen bool  `json:"seen"`
+	}
 	var got struct {
-		Events  []chat.Message `json:"events"`
+		Events  []ev           `json:"events"`
+		Unseen  int            `json:"unseen"`
 		Viewers map[string]int `json:"viewers"`
 	}
-	if err := json.Unmarshal(do("GET", "/api/events").Body.Bytes(), &got); err != nil {
-		t.Fatal(err)
+	load := func() {
+		got.Events = nil
+		if err := json.Unmarshal(do("GET", "/api/events").Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if len(got.Events) != 2 || got.Events[0].User != "second" || got.Viewers["kick"] != 12 {
+	load()
+	if len(got.Events) != 2 || got.Events[0].User != "second" || got.Events[1].Seq != 0 || got.Unseen != 2 || got.Viewers["kick"] != 12 {
 		t.Fatalf("events: %+v", got)
 	}
 	_, live, cancel := app.hub.Subscribe()
 	defer cancel()
-	if c := do("POST", "/api/events/1/replay").Code; c != 204 {
+	if c := do("POST", "/api/events/0/replay").Code; c != 204 {
 		t.Fatalf("replay: %d", c)
 	}
 	if e := <-live; e.Type != "test-alert" || e.Message.User != "first" || e.Message.ID != "" {
@@ -133,5 +148,40 @@ func TestEvents(t *testing.T) {
 	}
 	if c := do("POST", "/api/events/5/replay").Code; c != 404 {
 		t.Fatalf("missing: %d", c)
+	}
+
+	// Tick one off, and it stays ticked after a restart (events.json).
+	if c := do("POST", "/api/events/seen", `{"seq":0,"seen":true}`).Code; c != 204 {
+		t.Fatalf("seen: %d", c)
+	}
+	if e := <-live; e.Type != "events" {
+		t.Fatalf("seen should tell pages to reload: %+v", e)
+	}
+	for _, bad := range []string{`{}`, `{"seq":9,"seen":true}`, `nope`} {
+		if c := do("POST", "/api/events/seen", bad).Code; c < 400 {
+			t.Fatalf("%s: %d", bad, c)
+		}
+	}
+	again := &App{hub: chat.NewHub(), cfgPath: app.cfgPath}
+	again.loadEvents()
+	if len(again.events) != 2 || !again.events[0].Seen || again.events[1].Seen || again.eventSeq != 2 {
+		t.Fatalf("after restart: %+v next=%d", again.events, again.eventSeq)
+	}
+	app.hub.Publish(chat.Message{Platform: "rumble", ID: "4", Alert: "follow", User: "third"})
+	load()
+	if got.Events[0].User != "third" || got.Events[0].Seq != 2 || got.Unseen != 2 {
+		t.Fatalf("after a new one: %+v", got)
+	}
+	do("POST", "/api/events/seen", `{"all":true,"seen":true}`)
+	if load(); got.Unseen != 0 {
+		t.Fatalf("all seen: %+v", got)
+	}
+	do("POST", "/api/events/clear")
+	if load(); len(got.Events) != 0 {
+		t.Fatalf("clear: %+v", got)
+	}
+	app.hub.Publish(chat.Message{Platform: "kick", ID: "5", Alert: "sub", User: "fourth"})
+	if load(); got.Events[0].Seq != 3 {
+		t.Fatalf("seq keeps counting after a clear: %+v", got)
 	}
 }

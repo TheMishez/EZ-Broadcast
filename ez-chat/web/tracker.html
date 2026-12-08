@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EZ Events</title>
+<link rel="stylesheet" href="chat.css">
+</head>
+<!--
+  EZ Events: every follow, sub, gift, donation and raid from every platform, so
+  you don't miss anyone. Add it in OBS under Docks → Custom Browser Docks with
+  the URL http://127.0.0.1:17770/tracker (the installer adds it for you).
+  New ones stay highlighted until you tick them off; the list is kept when OBS closes.
+-->
+<body class="dock tracker">
+  <header class="bar">
+    <div class="brand"><img class="brand-mark" src="ez-mark.png" alt="EZ"><span class="brand-name">Events</span></div>
+    <span class="tr-new" id="tr-new" hidden></span>
+    <span class="viewers" id="tr-viewers" hidden title="People watching now, all platforms"><span class="eye" aria-hidden="true"></span><b id="tr-viewers-total">0</b> watching</span>
+  </header>
+  <nav class="tr-tools">
+    <div class="tr-filters" id="tr-filters">
+      <button data-f="all">All</button><button data-f="subs">Subs</button><button data-f="follows">Follows</button><button data-f="donations">Donations</button><button data-f="raids">Raids</button>
+    </div>
+    <label class="tr-only"><input type="checkbox" id="tr-only-new"> Only new</label>
+    <span class="tr-actions">
+      <button class="btn small" id="tr-copy" title="Copy the names in this list, for shout-outs">Copy names</button>
+      <button class="btn small primary" id="tr-seen-all" title="Tick off everything">Mark all seen</button>
+      <button class="btn small ghost" id="tr-clear" title="Empty the list">Clear</button>
+    </span>
+  </nav>
+  <main class="tr-list" id="tr-list"></main>
+  <script src="chat.js"></script>
+  <script>EZChat.tracker();</script>
+</body>
+</html>
