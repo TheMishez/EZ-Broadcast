@@ -48,6 +48,7 @@ type Config struct {
 	} `json:"kick"`
 	YouTube struct {
 		Channel string `json:"channel"`
+		Extra   string `json:"extra,omitempty"` // more streams to read: links or channels (a channel's own live streams are found by themselves)
 	} `json:"youtube"`
 	Rumble struct {
 		APIURL  string `json:"apiUrl"`
@@ -183,8 +184,8 @@ func (c *Config) connectors(twitch *connectors.TwitchAuth) []chat.Connector {
 	if c.Kick.Channel != "" || c.Kick.ChatroomID != 0 {
 		list = append(list, &connectors.Kick{Channel: c.Kick.Channel, ChatroomID: c.Kick.ChatroomID, PusherKey: c.Kick.PusherKey})
 	}
-	if c.YouTube.Channel != "" {
-		list = append(list, &connectors.YouTube{Channel: c.YouTube.Channel})
+	if c.YouTube.Channel != "" || c.YouTube.Extra != "" {
+		list = append(list, &connectors.YouTube{Channel: c.YouTube.Channel, Extra: c.YouTube.Extra})
 	}
 	if c.Rumble.APIURL != "" {
 		list = append(list, &connectors.Rumble{APIURL: c.Rumble.APIURL})
