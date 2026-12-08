@@ -41,7 +41,11 @@ func withEdition(next http.Handler) http.Handler {
 		if r.URL.Path == "/api/edition" {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
-			_ = json.NewEncoder(w).Encode(map[string]string{"edition": editionName()})
+			_ = json.NewEncoder(w).Encode(map[string]string{"edition": editionName(), "product": product})
+			return
+		}
+		if pluginBuild() && (r.URL.Path == "/setup" || r.URL.Path == "/setup.html" || strings.HasPrefix(r.URL.Path, "/api/setup")) {
+			http.Error(w, "The stream setup wizard is part of EZGG Live.", http.StatusNotFound)
 			return
 		}
 		if lite && fullOnly(r.URL.Path) {

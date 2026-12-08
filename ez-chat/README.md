@@ -103,3 +103,7 @@ go run . --demo        # fake chat from all four platforms → http://127.0.0.1:
 go test -tags lite ./...
 go run -tags lite . --demo
 ```
+
+### Standalone OBS plugin build
+
+The [EZGG Multi-Stream Chat plugin](https://github.com/TheMishez/EZGG-Multi-Stream-Chat-Plugin) bundles this same program, built with `-ldflags "-X main.product=plugin"` (add `-tags lite` for its Lite version). That build keeps settings in `%APPDATA%\EZGG Multi-Stream Chat`, gets updates from the plugin's releases, and leaves out the EZGG Live setup wizard.

@@ -47,3 +47,31 @@ func TestEdition(t *testing.T) {
 		t.Error("fullOnly picks the wrong paths")
 	}
 }
+
+// The plugin build has no EZGG Live setup wizard.
+func TestPluginHasNoSetupWizard(t *testing.T) {
+	web, _ := fs.Sub(webFS, "web")
+	app := &App{hub: chat.NewHub(), cfgPath: filepath.Join(t.TempDir(), "ez-chat.json")}
+	h := newServer(app, web, 17770)
+	get := func(path string) int {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Host = "127.0.0.1:17770"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if c := get("/setup"); c != 200 {
+		t.Fatalf("EZGG Live /setup: %d", c)
+	}
+	old := product
+	product = "plugin"
+	defer func() { product = old }()
+	for _, p := range []string{"/setup", "/api/setup"} {
+		if c := get(p); c != 404 {
+			t.Errorf("plugin %s: %d, want 404", p, c)
+		}
+	}
+	if get("/") != 200 || get("/tracker") != 200 {
+		t.Error("plugin: dock and tracker should work")
+	}
+}

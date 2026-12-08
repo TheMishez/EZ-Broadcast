@@ -76,7 +76,10 @@
   // Lite edition (no on-stream alerts): mark the page so .lite rules hide the
   // alert settings and Replay buttons.
   const checkEdition = () => fetch("/api/edition", { cache: "no-store" }).then((r) => r.json())
-    .then((e) => document.documentElement.classList.toggle("lite", e.edition === "lite")).catch(() => {});
+    .then((e) => {
+      document.documentElement.classList.toggle("lite", e.edition === "lite");
+      document.documentElement.classList.toggle("plugin", e.product === "plugin");
+    }).catch(() => {});
 
   const EVENT_TAGS = { follow: "Follow", sub: "Sub", gift: "Gift", donation: "Donation", raid: "Raid" };
 
@@ -381,17 +384,19 @@
 
     // ---- update notice ----
     const updateBar = document.getElementById("update-bar");
+    let product = "EZGG Live";
     function checkVersion() {
       fetch("/api/version", { cache: "no-store" }).then((r) => r.json()).then((v) => {
         updateBar.hidden = !v.latest;
         if (!v.latest) return;
-        updateBar.replaceChildren(el("b", "", `EZGG Live ${v.latest} is out.`),
+        product = v.product || product;
+        updateBar.replaceChildren(el("b", "", `${product} ${v.latest} is out.`),
           document.createTextNode(` You have ${v.version}. Click to download it, then run the installer.`));
       }).catch(() => {});
     }
     updateBar.onclick = () => {
       fetch("/api/update/open", { method: "POST" }).then((r) => {
-        if (r.ok) updateBar.textContent = "Opening the download in your browser… Close EZGG Live before installing.";
+        if (r.ok) updateBar.textContent = `Opening the download in your browser… Close ${product === "EZGG Live" ? "EZGG Live" : "OBS"} before installing.`;
       });
     };
     checkVersion();

@@ -7,6 +7,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -163,7 +164,7 @@ func serveImage(app *App, w http.ResponseWriter, r *http.Request, name string) {
 // packDir is where the installer puts the EZ overlay pack's alert animations:
 // <app>\overlays\alerts, next to the ez-chat folder.
 func (a *App) packDir() string {
-	return filepath.Join(filepath.Dir(a.cfgPath), "..", "overlays", "alerts")
+	return filepath.Join(cmp.Or(a.exeDir, filepath.Dir(a.cfgPath)), "..", "overlays", "alerts")
 }
 
 // packFiles lists the overlay pack's alert files by alert type.

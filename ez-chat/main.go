@@ -203,6 +203,7 @@ type App struct {
 	hub     *chat.Hub
 	cfgPath string
 	updates updater
+	exeDir  string // where ez-chat.exe is (the overlay pack is next to it)
 
 	goalMu   sync.Mutex
 	progress map[string]float64 // goal type -> amount so far (saved in goals.json)
@@ -284,7 +285,8 @@ func main() {
 	flag.Parse()
 
 	exe, _ := os.Executable()
-	dir := filepath.Dir(exe)
+	exeDir := filepath.Dir(exe)
+	dir := dataDir(exeDir) // settings, events, uploads (= exeDir in EZGG Live)
 	if f, err := os.OpenFile(filepath.Join(dir, "ez-chat.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644); err == nil {
 		log.SetOutput(f)
 	}
@@ -304,17 +306,17 @@ func main() {
 	if err != nil {
 		log.Printf("listen: %v — assuming EZ Chat is already running", err)
 		if *launchOBS {
-			runOBS(dir, *obsPath)
+			runOBS(exeDir, *obsPath)
 		}
 		return
 	}
 
-	app := &App{hub: chat.NewHub(), cfgPath: cfgPath}
+	app := &App{hub: chat.NewHub(), cfgPath: cfgPath, exeDir: exeDir}
 	app.twitch = connectors.NewTwitchAuth(filepath.Join(dir, "twitch-login.json"))
 	app.twitch.OnChange = app.restartChats
-	app.setup = &setupState{dir: dir, obsDir: filepath.Join(dir, "..", "config", "obs-studio"), done: make(chan struct{})}
+	app.setup = &setupState{dir: dir, obsDir: filepath.Join(exeDir, "..", "config", "obs-studio"), done: make(chan struct{})}
 	// First launch with nothing set up yet: the setup wizard opens before OBS.
-	app.setup.first = *launchOBS && app.setup.needsFirstSetup()
+	app.setup.first = *launchOBS && !pluginBuild() && app.setup.needsFirstSetup()
 	app.loadGoals()
 	app.loadEvents()
 	app.hub.OnPublish = func(m chat.Message) {
@@ -353,7 +355,7 @@ func main() {
 			app.setup.mu.Unlock()
 		}
 		if !obsRunning() {
-			runOBS(dir, *obsPath)
+			runOBS(exeDir, *obsPath)
 		} else {
 			waitForOBSGone()
 		}
